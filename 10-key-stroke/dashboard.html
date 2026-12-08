@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>10-Key Assessment Dashboard</title>
+  <title>10-Key SPM Typing Test Dashboard</title>
   <link rel="icon" type="image/png" href="../logo.png">
   <link rel="stylesheet" href="style.css?v=4">
 </head>
@@ -13,25 +13,25 @@
     <header class="dashboard-header">
       <div>
         <p class="eyebrow">ASSESSMENT CENTER</p>
-        <h1>10-Key Assessment Dashboard</h1>
+        <h1>10-Key SPM Typing Test Dashboard</h1>
         <p class="creator-credit">Created by: Richiel Caña</p>
         <p class="subheading">Live results from the shared Firebase project.</p>
       </div>
       <div class="dashboard-actions">
         <span id="signedInAdmin" class="admin-email"></span>
-        <a class="secondary-button" href="login.html">Start 10-key test</a>
-        <a class="secondary-button" href="../typing-test/dashboard.html">Prose typing dashboard</a>
+        <a class="secondary-button" href="login.html">Start 10-Key SPM Typing Test</a>
+        <a class="secondary-button" href="../typing-test/dashboard.html">WPM typing dashboard</a>
         <button id="signOutButton" class="secondary-button" type="button">Log out</button>
       </div>
     </header>
     <p id="dashboardMessage" class="message" role="status" hidden></p>
-    <section class="summary-grid" aria-label="10-key overview">
+    <section class="summary-grid" aria-label="10-Key SPM Typing Test overview">
       <article><span>Total attempts</span><strong id="totalResults">0</strong></article>
       <article><span>Passed (135+ SPM)</span><strong id="passedResults">0</strong></article>
       <article><span>Below 135 SPM</span><strong id="belowResults">0</strong></article>
     </section>
     <section class="results-card">
-      <h2>10-key results</h2>
+      <h2>10-Key SPM Typing Test results</h2>
       <p class="subheading">Results update automatically when candidates complete the assessment.</p>
       <div class="filter-grid">
         <label for="searchResults">Filter by name, email or seat

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Prose Typing Test Dashboard</title>
+  <title>WPM Typing Test Dashboard</title>
   <link rel="icon" type="image/png" href="../logo.png" />
   <link rel="stylesheet" href="style.css?v=12" />
 </head>
@@ -13,15 +13,15 @@
     <header class="typing-dashboard-header">
       <div>
         <p class="login-badge">ASSESSMENT CENTER</p>
-        <h1>Prose Typing Test Dashboard</h1>
+        <h1>WPM Typing Test Dashboard</h1>
         <p class="creator-credit">Created by: Richiel Caña</p>
         <p class="dashboard-subtitle">Live results from the shared Firebase project</p>
       </div>
       <div class="dashboard-header-actions">
         <span id="signedInAdmin" class="signed-in-admin"></span>
         <button id="adminSignOut" class="dashboard-logout" type="button">Log out</button>
-        <a class="dashboard-start-link" href="login.html">Start a prose typing test</a>
-        <a class="dashboard-logout" href="../10-key-stroke/dashboard.html">10-key dashboard</a>
+        <a class="dashboard-start-link" href="login.html">Start WPM Typing Test</a>
+        <a class="dashboard-logout" href="../10-key-stroke/dashboard.html">10-Key SPM Typing Test dashboard</a>
       </div>
     </header>
 
@@ -35,7 +35,7 @@
     <section class="typing-results-panel">
       <div class="typing-panel-heading">
         <div>
-          <h2>Prose typing test results</h2>
+          <h2>WPM typing test results</h2>
           <p>Results update automatically when candidates finish a test.</p>
         </div>
       </div>
@@ -87,7 +87,7 @@
         <button id="selectAllResults" type="button" disabled>Select All</button>
         <button id="deleteSelectedResults" class="bulk-delete" type="button" disabled>Delete</button>
       </div>
-      <p class="typing-sync-note">Prose typing results are stored separately in the shared Firebase project. Candidate history on the test screen remains local to that browser.</p>
+      <p class="typing-sync-note">WPM typing results are stored separately in the shared Firebase project. Candidate history on the test screen remains local to that browser.</p>
     </section>
   </main>
   <div id="typingResultModal" class="typing-result-modal" hidden>
@@ -115,7 +115,7 @@
       <p id="transcriptUnavailable" class="typing-transcript-notice" hidden>Typed text was not saved for this older attempt. New attempts include the passage and candidate response.</p>
       <div class="typing-transcript-sections">
         <section>
-          <h3>Prose typing test</h3>
+          <h3>WPM typing test</h3>
           <div class="typing-transcript-pair">
             <div><h4>Passage</h4><pre id="detailProsePrompt"></pre></div>
             <div><h4>Candidate typed</h4><pre id="detailProseResponse"></pre></div>

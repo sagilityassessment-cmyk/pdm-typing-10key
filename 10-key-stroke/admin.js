@@ -311,7 +311,7 @@ if (page !== 'ten-key-dashboard') {
   async function downloadPdf(result) {
     const passed = isPassed(result);
     await downloadBrandedReport({
-      assessmentTitle: '10-Key Assessment',
+      assessmentTitle: '10-Key SPM Typing Test',
       candidate: {
         name: result.name,
         email: result.email,

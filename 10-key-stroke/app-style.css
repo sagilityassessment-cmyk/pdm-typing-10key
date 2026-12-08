@@ -1,3 +1,9 @@
+.ten-key-page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 24px; margin-bottom: 16px; }
+.ten-key-page-heading { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; row-gap: 4px; min-width: 0; }
+.ten-key-page-logo { display: block; width: clamp(72px, 13vw, 170px); max-width: 100%; height: auto; margin-top: 4px; justify-self: end; }
+.ten-key-page-heading h1 { grid-column: 1; grid-row: 1; margin: 0; color: #173f78; font-size: clamp(30px, 2.3vw, 38px); letter-spacing: -.5px; text-align: left; }
+.ten-key-page-heading .creator-credit { grid-column: 1; grid-row: 2; margin: 4px 0 0; text-align: left; }
+.ten-key-page-heading .task-instructions { grid-column: 1; grid-row: 3; margin: 0; text-align: left; }
 .input-help { margin: 8px 0 0; color: #68798d; font-size: 13px; }
 .retake-key-test { border: 1px solid #79bd89; background: #b9e8c5; color: #174b26; }
 .retake-key-test:hover { background: #a4ddb3; }
@@ -14,6 +20,8 @@
 .ten-key-result-dialog .result-final-spm { margin-top: 14px; }
 .ten-key-result-dialog .result-action { min-width: 180px; }
 @media (max-width: 600px) {
+  .ten-key-page-header { gap: 12px; }
+  .ten-key-page-logo { width: 72px; }
   .ten-key-result-dialog { padding: 24px 18px 20px; }
   .ten-key-result-dialog h2 { font-size: 26px; }
   .ten-key-result-dialog .result-score-circle { width: 200px; height: 200px; }

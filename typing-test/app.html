@@ -3,19 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Typing Test – App</title>
+  <title>WPM Typing Test</title>
   <link rel="icon" type="image/png" href="../logo.png" />
-  <link rel="stylesheet" href="style.css?v=23" />
+  <link rel="stylesheet" href="style.css?v=31" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
   <div class="main-layout">
     <div class="container">
-      <h1>Typing Test</h1>
-      <p class="creator-credit">Created by: Richiel Caña</p>
-      <p id="taskStage" class="task-stage">Prose speed assessment</p>
-      <p id="taskInstructions" class="task-instructions">Type the passage below. The test is timed for up to 3 minutes.</p>
-      <div id="displayText" class="displayText">Customer service should be a key focus for good businesses. Research shows that customer service truly sets apart a great business from the rest. To keep customers happy, businesses should build a customer first focus and respond to their needs and wants. The value of good customer service is instant. It can quickly turn a one time customer into a lifelong customer with several upsell events. What is even more important to consider is how a good customer experience quickly spreads.</div>
+      <header class="typing-page-header">
+        <div class="typing-page-heading">
+          <h1>WPM Typing Test</h1>
+          <p class="creator-credit">Created by: Richiel Caña</p>
+          <p id="taskInstructions" class="task-instructions">Type the text below as shown. A new healthcare or call-center passage appears for each test, retake, or refresh (3-minute limit).</p>
+        </div>
+        <img class="typing-page-logo" src="../PDM%20Assessment/sagility-logo.png" alt="Sagility">
+      </header>
+      <div id="displayText" class="displayText">When a patient calls to schedule an appointment, the care coordinator should confirm the patient's name, date of birth, preferred clinic, and reason for the visit. Before ending the call, repeat the appointment date and time, explain any preparation instructions, and ask whether the patient needs help with transportation or language support. If the requested time is unavailable, offer another suitable opening and confirm the patient's preferred contact method. Record any special needs in the correct field, protect the patient's personal information, and close the conversation by summarizing the agreed next steps. If the patient later requests a change, confirm the new details and update the schedule promptly. Thank the caller and make sure all instructions are clear before closing. Listen for details that may affect the appointment, such as a mobility concern, preferred language, or request for an accessible room. Enter notes in the approved scheduling system and share them only with staff who need the information. If the patient is unsure about the location, provide clear directions and confirm the clinic address. Give the patient time to ask questions, then restate the date, arrival time, and preparation steps in a calm, helpful manner.</div>
 
       <div class="typing-shell" id="typingShell">
         <div id="typingOverlay" class="typing-overlay" aria-hidden="true"></div>
@@ -32,30 +36,36 @@
         <button id="retakeBtn" class="big-btn" type="button">Retake Test</button>
         <button id="newApplicantBtn" class="big-btn" type="button">New Applicant Log-in</button>
         <button id="downloadBtn" class="big-btn hidden" type="button">Download PDF File</button>
+        <button id="viewHistoryBtn" class="history-launch-btn" type="button" aria-haspopup="dialog">View History Result</button>
       </div>
     </div>
-
-    <aside class="right-panel">
-      <div class="result-card" id="resultCard">
-        <div id="resultCardTitle" class="result-title">Test Finished!</div>
-        <div class="result-line">Time: <span id="rTime">0s</span></div>
-        <div class="result-line blue">WPM: <span id="rWpm">0</span></div>
-        <div class="result-line blue">Accuracy: <span id="rAcc">0%</span></div>
-      </div>
-
-      <div class="history-panel">
-        <h2>History</h2>
-        <div class="history-table-wrap">
-          <table class="history-table">
-            <thead>
-              <tr><th>No.</th><th>Name</th><th>Location</th><th>Seat</th><th>Date</th><th>Time</th><th>WPM</th><th>Accuracy</th></tr>
-            </thead>
-            <tbody id="historyList"></tbody>
-          </table>
-        </div>
-      </div>
-    </aside>
   </div>
+
+  <dialog id="historyModal" class="history-modal" aria-labelledby="historyModalTitle">
+    <div class="history-dialog">
+      <button id="closeHistoryBtn" class="history-modal-close" type="button" aria-label="Close history results">×</button>
+      <div class="history-modal-content">
+        <div class="result-card" id="resultCard">
+          <div id="resultCardTitle" class="result-title">Test Finished!</div>
+          <div class="result-line">Time: <span id="rTime">0s</span></div>
+          <div class="result-line blue">WPM: <span id="rWpm">0</span></div>
+          <div class="result-line blue">Accuracy: <span id="rAcc">0%</span></div>
+        </div>
+
+        <section class="history-panel" aria-labelledby="historyModalTitle">
+          <h2 id="historyModalTitle">History</h2>
+          <div class="history-table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr><th>No.</th><th>Name</th><th>Location</th><th>Seat</th><th>Date</th><th>Time</th><th>WPM</th><th>Accuracy</th></tr>
+              </thead>
+              <tbody id="historyList"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </dialog>
 
   <div id="resultModal" class="result-modal" role="dialog" aria-modal="true" aria-labelledby="finalResultTitle" tabindex="-1" hidden>
     <div class="result-dialog">
@@ -70,7 +80,7 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=18"></script>
+  <script type="module" src="script.js?v=23"></script>
   <script>
     // Guard: if no login info, redirect to login
     (function(){

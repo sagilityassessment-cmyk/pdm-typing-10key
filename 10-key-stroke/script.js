@@ -5,8 +5,7 @@ import { downloadBrandedReport } from '../pdf-report.js';
 
 const PASSING_SPM = 135;
 const MAX_DURATION_MS = 3 * 60 * 1000;
-const targetDigits = Array.from({ length: 81 }, (_, index) => String(10000 + ((index * 7919 + 3287) % 90000))).join('');
-const prompt = formatDigitGroups(targetDigits);
+const PROMPT_STORAGE_KEY = 'tenKeyLastPrompt';
 const displayTextEl = document.getElementById('displayText');
 const typingShell = document.getElementById('typingShell');
 const typingOverlay = document.getElementById('typingOverlay');
@@ -15,9 +14,19 @@ const timeEl = document.getElementById('time');
 const spmEl = document.getElementById('spm');
 const accuracyEl = document.getElementById('accuracy');
 const historyRows = document.getElementById('historyRows');
+const viewHistoryButton = document.getElementById('viewHistoryButton');
+const historyModal = document.getElementById('historyModal');
+const closeHistoryButton = document.getElementById('closeHistoryButton');
+const resultTitle = document.getElementById('resultTitle');
+const resultTime = document.getElementById('resultTime');
+const resultSpm = document.getElementById('resultSpm');
+const resultAccuracy = document.getElementById('resultAccuracy');
 const resultModal = document.getElementById('resultModal');
 const saveMessage = document.getElementById('saveMessage');
-const wordBounds = getWordBoundaries(prompt);
+let targetDigits = '';
+let prompt = '';
+let wordBounds = [];
+let lastTargetDigits = '';
 let startTime = 0;
 let timer = null;
 let completed = false;
@@ -25,7 +34,37 @@ let typedText = '';
 let candidateAuthPromise;
 let latestResult = null;
 
-displayTextEl.textContent = prompt;
+function generateTargetDigits() {
+  return Array.from({ length: 160 }, () => {
+    const firstDigit = String(Math.floor(Math.random() * 9) + 1);
+    const remainingDigits = Array.from({ length: 4 }, () => String(Math.floor(Math.random() * 10))).join('');
+    return firstDigit + remainingDigits;
+  }).join('');
+}
+
+function chooseNewSequence() {
+  let previousDigits = lastTargetDigits;
+  if (!previousDigits) {
+    try {
+      previousDigits = sessionStorage.getItem(PROMPT_STORAGE_KEY) || '';
+    } catch (error) {
+      console.error('Unable to read the previous 10-key sequence:', error);
+    }
+  }
+  targetDigits = generateTargetDigits();
+  while (targetDigits === previousDigits) targetDigits = generateTargetDigits();
+  lastTargetDigits = targetDigits;
+  prompt = formatDigitGroups(targetDigits);
+  try {
+    sessionStorage.setItem(PROMPT_STORAGE_KEY, targetDigits);
+  } catch (error) {
+    console.error('Unable to save the current 10-key sequence:', error);
+  }
+  displayTextEl.textContent = prompt;
+  wordBounds = getWordBoundaries(prompt);
+}
+
+chooseNewSequence();
 
 for (const eventName of ['paste', 'copy', 'cut', 'drop']) {
   input.addEventListener(eventName, event => event.preventDefault());
@@ -169,12 +208,15 @@ function formatDate(value) {
   return match ? `${match[2]}/${match[3]}/${match[1]}` : value || '-';
 }
 
-function renderHistory() {
+function getCandidateHistory() {
   const name = localStorage.getItem('tenKeyFullName');
   const date = localStorage.getItem('tenKeyDate');
-  const results = JSON.parse(localStorage.getItem('tenKeyHistory') || '[]')
-    .filter(result => result.name === name && result.date === date)
-    .reverse();
+  return JSON.parse(localStorage.getItem('tenKeyHistory') || '[]')
+    .filter(result => result.name === name && result.date === date);
+}
+
+function renderHistory() {
+  const results = getCandidateHistory().reverse();
   historyRows.replaceChildren();
   results.forEach((result, index) => {
     const row = historyRows.insertRow();
@@ -192,6 +234,16 @@ function renderHistory() {
       cell.textContent = value;
     });
   });
+}
+
+function showLatestHistoryResult() {
+  const results = getCandidateHistory();
+  const latest = results[results.length - 1];
+  if (!latest) return;
+  resultTitle.textContent = latest.spm >= PASSING_SPM ? 'You passed!' : 'Retake required';
+  resultTime.textContent = latest.time || '—';
+  resultSpm.textContent = String(latest.spm);
+  resultAccuracy.textContent = `${latest.accuracy}%`;
 }
 
 function saveLocalResult(result) {
@@ -297,6 +349,7 @@ function resetTest() {
   input.readOnly = false;
   input.value = '';
   typingShell.classList.remove('locked');
+  chooseNewSequence();
   renderOverlay();
   calculateStats();
   document.getElementById('resultTitle').textContent = 'Test Finished!';
@@ -315,7 +368,7 @@ async function downloadPdf() {
   if (!latestResult) return;
   const passed = latestResult.spm >= PASSING_SPM;
   await downloadBrandedReport({
-    assessmentTitle: '10-Key Assessment',
+    assessmentTitle: '10-Key SPM Typing Test',
     candidate: {
       name: latestResult.name,
       email: latestResult.email,
@@ -342,6 +395,16 @@ async function downloadPdf() {
 }
 
 document.getElementById('retakeButton').addEventListener('click', resetTest);
+viewHistoryButton.addEventListener('click', () => {
+  showLatestHistoryResult();
+  historyModal.showModal();
+  closeHistoryButton.focus();
+});
+closeHistoryButton.addEventListener('click', () => historyModal.close());
+historyModal.addEventListener('close', () => viewHistoryButton.focus());
+historyModal.addEventListener('click', event => {
+  if (event.target === historyModal) historyModal.close();
+});
 document.getElementById('newApplicantButton').addEventListener('click', () => {
   for (const key of ['tenKeyFullName', 'tenKeyEmail', 'tenKeyLocation', 'tenKeySeatNumber', 'tenKeyDate']) localStorage.removeItem(key);
   window.location.assign('login.html');

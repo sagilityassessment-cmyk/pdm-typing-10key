@@ -25,6 +25,7 @@ body {
 .brand-logo { width: min(144px, 100%); height: auto; object-fit: contain; display: block; }
 .login-badge { width: fit-content; margin: 0 auto 10px; padding: 6px 12px; border: 1px solid #d6e8f6; border-radius: 999px; background: #edf6fd; color: #22599b; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; }
 .app-title { text-align: center; font-family: 'Segoe UI', Arial, sans-serif; font-size: clamp(34px, 6vw, 42px); line-height: 1.1; color: #173f78; font-weight: 750; letter-spacing: -0.8px; margin: 0 0 8px; }
+.login-card h1.app-title { font-size: clamp(16px, 5vw, 32px); white-space: nowrap; }
 .app-sub { max-width: 42ch; text-align: center; font-size: 15px; line-height: 1.45; color: #5c7190; margin: 0 auto 16px; }
 .passing-goal { display: flex; width: fit-content; align-items: center; gap: 10px; margin: 0 auto 20px; padding: 9px 14px; border: 1px solid #cfe8dc; border-radius: 999px; background: #f0faf4; color: #456255; font-size: 13px; }
 .passing-goal strong { color: #17662e; font-size: 14px; }
@@ -41,17 +42,23 @@ body {
 .primary-btn:focus-visible { outline: 3px solid rgba(18, 169, 149, 0.45); outline-offset: 3px; }
 
 /* MAIN LAYOUT */
-.main-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 24px; padding: 24px; max-width: 1720px; height: 100vh; height: 100dvh; margin: 0 auto; align-items: start; overflow: hidden; }
-.container { min-height: 0; background: #fff; padding: 34px clamp(24px, 3vw, 42px) 30px; border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 18px; max-width: none; margin: 0; width: 100%; box-shadow: 0 14px 36px rgba(43, 91, 150, 0.13); }
-.container > h1 { text-align: center; margin: 0 0 22px; color: #173f78; font-size: clamp(30px, 2.3vw, 38px); letter-spacing: -0.5px; }
-.task-stage { margin: -10px 0 6px; color: #173f78; font-size: 16px; font-weight: 750; text-align: center; }
-.task-instructions { margin: 0 auto 16px; max-width: 75ch; color: #53677d; font-size: 14px; line-height: 1.5; text-align: center; }
-.right-panel { display: grid; grid-template-columns: minmax(300px, 0.8fr) minmax(0, 2.2fr); gap: 24px; align-items: stretch; align-self: stretch; width: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.main-layout { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 24px; padding: 24px; max-width: 1720px; min-height: 100vh; min-height: 100dvh; margin: 0 auto; align-items: start; align-content: start; overflow: visible; }
+.container { display: flex; min-height: calc(100vh - 48px); min-height: calc(100dvh - 48px); flex-direction: column; background: #fff; padding: 34px clamp(24px, 3vw, 42px) 30px; border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 18px; max-width: none; margin: 0; width: 100%; box-shadow: 0 14px 36px rgba(43, 91, 150, 0.13); }
+.typing-page-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 24px; margin-bottom: 20px; }
+.typing-page-heading { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; row-gap: 4px; min-width: 0; }
+.typing-page-logo { display: block; width: clamp(72px, 13vw, 170px); max-width: 100%; height: auto; margin-top: 4px; justify-self: end; }
+.typing-page-heading h1 { grid-column: 1; grid-row: 1; margin: 0; color: #173f78; font-size: clamp(30px, 2.3vw, 38px); letter-spacing: -0.5px; text-align: left; }
+.typing-page-heading .creator-credit { grid-column: 1; grid-row: 2; margin: 4px 0 0; text-align: left; }
+.task-stage { margin: 5px 0 0; color: #173f78; font-size: 16px; font-weight: 750; text-align: left; }
+.task-instructions { grid-column: 1; grid-row: 3; margin: 0; max-width: none; color: #53677d; font-size: clamp(11px, 0.875vw, 14px); line-height: 1.5; text-align: left; white-space: nowrap; }
+.history-launch-btn { min-height: 48px; margin-left: auto; padding: 11px 20px; border: 1px solid #1d5ca0; border-radius: 10px; background: linear-gradient(135deg, #24518b, #173f78); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 5px 14px rgba(23, 63, 120, 0.2); }
+.history-launch-btn:hover { background: linear-gradient(135deg, #2a5d9d, #1a477f); }
+.history-launch-btn:focus-visible, .history-modal-close:focus-visible { outline: 3px solid rgba(18, 169, 149, 0.45); outline-offset: 3px; }
 .displayText { display: none; }
 .current { background-color: #fff3bf; border-bottom: 2px solid #0078D4; }
 
 /* Typing shell (overlay + textarea) */
-.typing-shell { position: relative; border: 1px solid #cbd9e8; border-radius: 14px; background: #fbfdff; height: 360px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(28, 62, 100, 0.06); }
+.typing-shell { position: relative; flex: 1 1 360px; min-height: 360px; border: 1px solid #cbd9e8; border-radius: 14px; background: #fbfdff; height: 360px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(28, 62, 100, 0.06); }
 .typing-input,
 .typing-overlay {
     font: 600 26px/1.65 'Segoe UI', 'Trebuchet MS', Arial, sans-serif;
@@ -63,7 +70,7 @@ body {
     word-break: normal;
     hyphens: none;
 }
-.typing-input { position: relative; color: transparent; caret-color: transparent; background: transparent; border: 0; resize: none; outline: none; overflow: auto; }
+.typing-input { position: relative; height: 100%; min-height: 0; color: transparent; caret-color: transparent; background: transparent; border: 0; resize: none; outline: none; overflow: auto; }
 .typing-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; color: #000; overflow: hidden; }
 .typing-word { display: inline-block; white-space: nowrap; }
 .correct { color: #243b53; font-weight: 600; }
@@ -89,7 +96,7 @@ body {
 @media (min-width: 901px) and (max-height: 800px) {
   .main-layout { gap: 12px; padding: 12px 18px; }
   .container { padding: 18px 24px 16px; }
-  .container > h1 { margin-bottom: 12px; font-size: clamp(26px, 2.2vw, 32px); }
+  .typing-page-heading h1 { font-size: clamp(26px, 2.2vw, 32px); }
   .typing-shell { height: clamp(200px, 34vh, 280px); }
   .typing-input,
   .typing-overlay { min-height: 0; }
@@ -142,6 +149,14 @@ body.result-modal-open .button-group { visibility: hidden; }
 .history-panel { display: flex; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid #e1e9f2; border-radius: 16px; padding: 26px 28px; box-shadow: 0 8px 24px rgba(43, 91, 150, 0.1); font-family: 'Segoe UI', 'Trebuchet MS', Arial, sans-serif; }
 .history-panel h2 { font-size: 25px; line-height: 1.3; color: #173f78; text-align: center; margin: 2px 0 20px; }
 .history-table-wrap { flex: 1; min-height: 0; max-height: none; overflow-y: auto; overflow-x: auto; }
+.history-modal { position: fixed; inset: 0; width: min(1320px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; overflow: auto; background: transparent; color: inherit; }
+.history-modal::backdrop { background: rgba(15, 35, 60, 0.58); }
+.history-dialog { position: relative; min-height: 220px; padding: 58px 16px 16px; border-radius: 20px; background: linear-gradient(135deg, #dceeff, #f6fbff); box-shadow: 0 24px 70px rgba(10, 34, 65, 0.3); }
+.history-modal-close { position: absolute; top: 12px; right: 14px; display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #c7d8e9; border-radius: 50%; background: #fff; color: #173f78; font-size: 26px; line-height: 1; cursor: pointer; }
+.history-modal-content { display: grid; grid-template-columns: minmax(260px, 0.75fr) minmax(0, 2.25fr); gap: 24px; align-items: stretch; }
+.history-modal-content > .result-card { min-width: 0; }
+.history-modal-content > .history-panel { height: min(65vh, 620px); min-height: 320px; }
+.history-modal-content .history-table-wrap { max-height: calc(65vh - 130px); }
 .history-table { width: 100%; min-width: 0; border-collapse: separate; border-spacing: 0; font-size: 15px; text-align: center; table-layout: fixed; }
 .history-table th, .history-table td { border-right: 1px solid #d8e3f0; border-bottom: 1px solid #d8e3f0; padding: 13px 10px; white-space: nowrap; }
 .history-table th:first-child, .history-table td:first-child { border-left: 1px solid #d8e3f0; }
@@ -161,7 +176,7 @@ body.result-modal-open .button-group { visibility: hidden; }
 @media (max-width: 900px) {
   .main-layout {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto;
     gap: 12px;
     height: auto;
     min-height: 100vh;
@@ -170,32 +185,17 @@ body.result-modal-open .button-group { visibility: hidden; }
     padding: 12px;
   }
 
-  .right-panel {
-    order: 2;
-    grid-template-columns: 1fr;
-    gap: 16px;
-    min-height: 0;
-    overflow: visible;
-  }
-
-  .history-panel {
-    display: block;
-    min-height: 220px;
-    overflow: visible;
-  }
-
-  .history-table-wrap {
-    flex: none;
-    max-height: none;
-    overflow-y: visible;
-  }
-
   .container {
+    min-height: calc(100vh - 24px);
+    min-height: calc(100dvh - 24px);
     padding: 18px 16px 14px;
   }
 
+  .task-instructions { font-size: 14px; white-space: normal; }
+
   .typing-shell {
-    height: clamp(180px, 36vh, 340px);
+    flex-basis: clamp(320px, 45vh, 380px);
+    height: clamp(320px, 45vh, 380px);
     min-height: 0;
     overflow: hidden;
   }
@@ -262,9 +262,15 @@ body.result-modal-open .button-group { visibility: hidden; }
   .result-dialog { padding: 24px 18px 20px; }
   .result-dialog h2 { font-size: 26px; }
   .result-score-circle { width: 200px; height: 200px; }
+  .history-modal-content { grid-template-columns: 1fr; gap: 12px; }
+  .history-modal-content > .history-panel { height: 360px; min-height: 300px; }
+  .history-modal-content .history-table-wrap { max-height: 270px; }
 }
 
 @media (max-width: 600px) {
+  .typing-page-header { gap: 12px; }
+  .typing-page-logo { width: 72px; }
+
   .history-panel {
     padding: 20px 16px;
     min-width: 0;
@@ -293,6 +299,12 @@ body.result-modal-open .button-group { visibility: hidden; }
     padding: 9px 8px;
     white-space: nowrap;
   }
+
+  .history-modal { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .history-dialog { padding: 54px 10px 10px; }
+  .history-modal-content > .history-panel { height: 330px; min-height: 280px; }
+  .history-modal-content .history-table-wrap { max-height: 245px; }
+  .history-launch-btn { width: 100%; }
 
   .login-page { min-height: 100dvh; padding: 12px 16px; }
 

@@ -3,33 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>10-Key Assessment | Admin sign in</title>
+  <title>10-Key SPM Typing Test | Admin sign in</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="../typing-test/style.css?v=9">
 </head>
 <body>
   <main class="login-page">
     <section class="login-card">
-      <img class="brand-logo" src="../PDM%20Assessment/sagility-logo.png" alt="Sagility logo">
-      <p class="eyebrow">ADMINISTRATOR PORTAL</p>
-      <h1>10-Key Assessment</h1>
+      <div class="brand-inline">
+        <img class="brand-logo" src="../PDM%20Assessment/sagility-logo.png" alt="Sagility logo">
+      </div>
+      <div class="login-badge">ADMINISTRATOR PORTAL</div>
+      <h1 class="app-title">10-Key SPM Typing Test</h1>
       <p class="creator-credit">Created by: Richiel Caña</p>
-      <p class="subheading">Sign in to view 10-key assessment results.</p>
-      <form id="adminLoginForm" class="form-grid admin-form">
-        <label for="adminEmail">Email address
+      <p class="app-sub">Sign in to access the 10-Key typing test results dashboard.</p>
+      <form id="adminLoginForm" class="admin-login-form">
+        <label class="admin-login-field" for="adminEmail">
+          <span>Email address</span>
           <input id="adminEmail" type="email" autocomplete="username" required>
         </label>
-        <label for="adminPassword">Password
+        <label class="admin-login-field" for="adminPassword">
+          <span>Password</span>
           <input id="adminPassword" type="password" autocomplete="current-password" required>
         </label>
-        <p id="loginMessage" class="message" role="status" hidden></p>
-        <button id="loginButton" class="primary-button" type="submit">Log in</button>
+        <p id="loginMessage" class="admin-auth-message" role="status" hidden></p>
+        <button id="loginButton" class="primary-btn" type="submit">
+          <span>Log in</span>
+          <span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
       </form>
-      <button id="resetPasswordButton" class="text-button" type="button">Reset password by email</button>
-      <nav class="login-links" aria-label="Other assessment links">
-        <a href="login.html">Candidate sign in</a>
-        <a href="../typing-test/admin-login.html">Prose typing dashboard</a>
-      </nav>
+      <button id="resetPasswordButton" class="admin-reset-link" type="button">Reset password by email</button>
+      <a class="typing-admin-link" href="login.html">Candidate sign in</a>
+      <a class="typing-admin-link" href="../typing-test/admin-login.html">WPM typing dashboard</a>
     </section>
   </main>
   <script type="module" src="admin.js?v=1"></script>

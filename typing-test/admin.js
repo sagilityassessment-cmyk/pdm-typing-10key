@@ -142,7 +142,7 @@ if (page !== 'typing-dashboard') {
   async function downloadPdf(result) {
     const outcome = getOutcome(result.score);
     await downloadBrandedReport({
-      assessmentTitle: 'Prose Typing Test',
+      assessmentTitle: 'WPM Typing Test',
       candidate: {
         name: result.name,
         email: result.email,
@@ -157,7 +157,7 @@ if (page !== 'typing-dashboard') {
         { label: 'Outcome', value: outcome.label, kind: 'outcome', status: outcome.value }
       ],
       sections: [{
-        title: 'Prose Typing',
+        title: 'WPM Typing Test',
         blocks: [
           { label: 'Passage', text: result.prosePrompt || 'Not recorded' },
           {
@@ -167,7 +167,7 @@ if (page !== 'typing-dashboard') {
         ]
       }],
       passed: outcome.value === 'passed',
-      fileName: `Prose-Typing-Result-${result.name || 'candidate'}-${result.date || 'result'}`
+      fileName: `WPM-Typing-Result-${result.name || 'candidate'}-${result.date || 'result'}`
     });
   }
 
@@ -214,7 +214,7 @@ if (page !== 'typing-dashboard') {
       checkbox.type = 'checkbox';
       checkbox.className = 'result-select';
       checkbox.disabled = deletingResults;
-      checkbox.setAttribute('aria-label', `Select prose typing result for ${item.name || 'candidate'}`);
+      checkbox.setAttribute('aria-label', `Select WPM typing result for ${item.name || 'candidate'}`);
       checkbox.addEventListener('change', () => {
         if (checkbox.checked) selectedResults.add(item.id);
         else selectedResults.delete(item.id);
@@ -248,7 +248,7 @@ if (page !== 'typing-dashboard') {
       viewButton.type = 'button';
       viewButton.className = 'typing-view-result';
       viewButton.textContent = 'View result';
-      viewButton.setAttribute('aria-label', `View prose typing result for ${item.name || 'candidate'}`);
+      viewButton.setAttribute('aria-label', `View WPM typing result for ${item.name || 'candidate'}`);
       viewButton.addEventListener('click', () => openResult(item, viewButton));
       detailsCell.appendChild(viewButton);
     });
@@ -273,7 +273,7 @@ if (page !== 'typing-dashboard') {
     if (deletingResults) return;
     const selectedIds = [...selectedResults];
     if (selectedIds.length === 0) return;
-    if (!window.confirm(`Delete ${selectedIds.length} selected prose typing result${selectedIds.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete ${selectedIds.length} selected WPM typing result${selectedIds.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
     deletingResults = true;
     visibleCheckboxes.forEach(checkbox => { checkbox.disabled = true; });
     deleteButton.disabled = true;
