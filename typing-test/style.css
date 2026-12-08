@@ -370,6 +370,7 @@ body.result-modal-open .button-group { visibility: hidden; }
 .typing-dashboard { width: min(1440px, calc(100% - 40px)); margin: 0 auto; padding: 36px 0 52px; }
 .typing-dashboard-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; padding: 22px 26px; border: 1px solid #e1e9f2; border-radius: 16px; background: #fff; box-shadow: 0 8px 24px rgba(43, 91, 150, 0.1); }
 .typing-dashboard-header .login-badge { margin: 0 0 10px; }
+.typing-dashboard-header .creator-credit { text-align: left; }
 .typing-dashboard-header h1 { margin: 0; color: #173f78; font-size: clamp(26px, 4vw, 36px); }
 .dashboard-subtitle { margin: 7px 0 0; color: #5c7190; font-size: 15px; }
 .dashboard-header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }

@@ -264,7 +264,10 @@ if (page !== 'ten-key-dashboard') {
       const detail = deletedCount
         ? `${deletedCount} result${deletedCount === 1 ? ' was' : 's were'} deleted before the error. `
         : '';
-      showMessage(message, `${detail}Unable to delete all selected 10-key results. Check administrator permissions and try again.`);
+      const failureMessage = error && error.code === 'permission-denied'
+        ? 'Firestore denied this delete. Verify your admin sign-in and publish the updated tenKeyResults delete rule from Assessment/typing-test/firestore.rules, then retry.'
+        : 'Unable to delete all selected 10-key results. Check administrator permissions and try again.';
+      showMessage(message, `${detail}${failureMessage}`);
       renderResults();
       return;
     }

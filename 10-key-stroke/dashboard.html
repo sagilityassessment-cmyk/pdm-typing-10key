@@ -5,23 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>10-Key SPM Typing Test Dashboard</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body data-page="ten-key-dashboard">
   <p id="dashboardLoading" class="loading-message" role="status">Checking administrator access…</p>
   <main id="dashboard" class="dashboard" hidden>
     <header class="dashboard-header">
       <div>
-        <p class="eyebrow">ASSESSMENT CENTER</p>
+        <p class="login-badge">ASSESSMENT CENTER</p>
         <h1>10-Key SPM Typing Test Dashboard</h1>
         <p class="creator-credit">Created by: Richiel Caña</p>
-        <p class="subheading">Live results from the shared Firebase project.</p>
       </div>
-      <div class="dashboard-actions">
-        <span id="signedInAdmin" class="admin-email"></span>
-        <a class="secondary-button" href="login.html">Start 10-Key SPM Typing Test</a>
-        <a class="secondary-button" href="../typing-test/dashboard.html">WPM typing dashboard</a>
-        <button id="signOutButton" class="secondary-button" type="button">Log out</button>
+      <div class="dashboard-header-actions">
+        <span id="signedInAdmin" class="signed-in-admin"></span>
+        <button id="signOutButton" class="dashboard-logout" type="button">Log out</button>
+        <a class="dashboard-start-link" href="login.html">Start 10-Key SPM Typing Test</a>
+        <a class="dashboard-logout" href="../typing-test/dashboard.html">WPM Typing Test Dashboard</a>
       </div>
     </header>
     <p id="dashboardMessage" class="message" role="status" hidden></p>
@@ -63,6 +62,7 @@
         <button id="selectAllResults" type="button" disabled>Select All</button>
         <button id="deleteSelectedResults" class="bulk-delete" type="button" disabled>Delete</button>
       </div>
+      <p class="dashboard-sync-note">10-Key typing results are stored separately in the shared Firebase project. Candidate history on the test screen remains local to that browser.</p>
     </section>
   </main>
   <div id="resultModal" class="report-modal" hidden>

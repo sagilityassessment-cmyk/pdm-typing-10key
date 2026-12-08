@@ -6,18 +6,17 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-page="results">
   <p id="authLoading" class="auth-loading" role="status">Checking administrator sign-in...</p>
   <p id="authMessage" class="auth-message" role="alert" hidden></p>
-  <main id="adminDashboard" class="page-shell" hidden>
-    <header class="page-header">
+  <main id="adminDashboard" class="page-shell pdm-dashboard" hidden>
+    <header class="page-header pdm-dashboard-header">
       <div>
-        <p class="eyebrow">ASSESSMENT CENTER</p>
+        <p class="login-badge">ASSESSMENT CENTER</p>
         <h1>PDM Assessment</h1>
         <p class="creator-credit">Created by: Richiel Caña</p>
-        <p class="subheading">Candidate results sync across devices</p>
       </div>
       <div class="dashboard-actions">
         <span id="adminEmail" class="admin-email"></span>
@@ -98,8 +97,8 @@
         <button id="selectAllResults" type="button">Select All</button>
         <button id="deleteSelectedResults" class="bulk-delete" type="button" disabled>Delete</button>
       </div>
+      <p class="storage-note">Results and answer reports are stored in the shared Firebase project.</p>
     </section>
-    <p class="storage-note">Results and answer reports are stored in the shared Firebase project.</p>
   </main>
   <script type="module" src="app.js?v=2"></script>
   <script type="module" src="admin-auth.js"></script>
