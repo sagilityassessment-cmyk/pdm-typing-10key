@@ -33,7 +33,7 @@ let candidateAuthPromise;
 let latestResult = null;
 
 function generateTargetDigits() {
-  return Array.from({ length: 200 }, () => {
+  return Array.from({ length: 110 }, () => {
     const firstDigit = String(Math.floor(Math.random() * 9) + 1);
     const remainingDigits = Array.from({ length: 3 }, () => String(Math.floor(Math.random() * 10))).join('');
     return firstDigit + remainingDigits;
