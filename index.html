@@ -47,33 +47,43 @@
     .creator-credit { margin: 7px 0 10px; color: #18395d; font-size: 16px; font-weight: 700; text-align: center; }
     .intro { margin: 0 0 28px; color: #53677d; text-align: center; }
     .assessment-list { display: grid; gap: 14px; }
-    .assessment-item { display: grid; gap: 6px; }
-    .assessment-link {
-      display: flex;
+    .assessment-item {
+      display: grid;
       min-height: 82px;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      justify-content: space-between;
       gap: 16px;
-      padding: 18px 20px;
+      padding: 14px 20px;
       border: 1px solid #dce6ef;
       border-radius: 12px;
-      color: #18395d;
-      text-decoration: none;
+      background: #fff;
       transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
     }
-    .assessment-link:hover, .assessment-link:focus-visible {
+    .assessment-item:hover, .assessment-item:focus-within {
       transform: translateY(-1px);
       border-color: #7aa9d2;
       box-shadow: 0 6px 18px #26466618;
     }
-    .assessment-link:focus-visible { outline: 3px solid #78b6e8; outline-offset: 3px; }
+    .assessment-link {
+      display: flex;
+      min-width: 0;
+      min-height: 50px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      color: #18395d;
+      text-decoration: none;
+    }
+    .assessment-link:focus-visible, .admin-link:focus-visible { outline: 3px solid #78b6e8; outline-offset: 3px; }
     .assessment-name { font-size: 18px; font-weight: 700; }
     .assessment-standard { display: block; margin-top: 5px; color: #5c7190; font-size: 14px; font-weight: 400; }
-    .admin-link { justify-self: end; padding: 2px 6px; color: #1767a8; font-size: 13px; font-weight: 650; text-decoration: none; }
+    .admin-link { justify-self: end; padding: 8px 2px 8px 8px; color: #1767a8; font-size: 13px; font-weight: 650; text-decoration: none; white-space: nowrap; }
     .admin-link:hover, .admin-link:focus-visible { text-decoration: underline; }
     .arrow { color: #1767a8; font-size: 25px; line-height: 1; }
     @media (max-width: 480px) {
-      .assessment-link { min-height: 74px; padding: 15px; }
+      .assessment-item { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 15px; }
+      .assessment-link { min-height: 60px; }
+      .admin-link { padding: 4px 2px; }
       .assessment-name { font-size: 16px; }
     }
   </style>
