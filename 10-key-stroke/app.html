@@ -25,7 +25,7 @@
         <div id="typingOverlay" class="typing-overlay" aria-hidden="true"></div>
         <textarea id="digitInput" class="typing-input" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="numeric" aria-label="Type the number sequence"></textarea>
       </div>
-      <p class="input-help">Spaces are added between each group of four digits.</p>
+      <p class="input-help">Type four digits, then press Space or Enter to move to the next group. Spaces are also added automatically.</p>
       <div class="inline-stats" aria-live="polite">
         <div>Time: <span id="time">0s</span></div>
         <div>SPM: <span id="spm">0</span></div>
@@ -80,7 +80,7 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=13"></script>
+  <script type="module" src="script.js?v=14"></script>
   <script>
     if (!localStorage.getItem('tenKeyFullName') || !localStorage.getItem('tenKeyLocation') || !localStorage.getItem('tenKeySeatNumber')) {
       window.location.replace('login.html');

@@ -163,6 +163,17 @@ function keepCursorAtEnd() {
   scrollToInput();
 }
 
+input.addEventListener('keydown', event => {
+  if (event.key !== ' ' && event.key !== 'Enter') return;
+  event.preventDefault();
+  const value = typedDigits();
+  if (!value.length || value.length % 4 !== 0 || value.length >= targetDigits.length) return;
+  input.value = `${formatDigitGroups(value)} `;
+  typedText = input.value;
+  renderOverlay();
+  keepCursorAtEnd();
+});
+
 input.addEventListener('mousedown', () => {
   if (input.selectionStart < input.value.length || input.selectionEnd < input.value.length) {
     input.setSelectionRange(input.value.length, input.value.length);
