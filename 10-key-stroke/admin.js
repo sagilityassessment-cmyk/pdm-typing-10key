@@ -4,7 +4,7 @@ import {
   signInWithEmailAndPassword,
   signOut
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-import { collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { collection, doc, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { adminAuth, adminDb } from './firebase-config.js';
 import { downloadBrandedReport } from '../pdf-report.js';
 
@@ -78,10 +78,16 @@ if (page !== 'ten-key-dashboard') {
   const resultFilter = document.getElementById('resultFilter');
   const dateFilter = document.getElementById('dateFilter');
   const locationFilter = document.getElementById('locationFilter');
+  const selectAllButton = document.getElementById('selectAllResults');
+  const deleteButton = document.getElementById('deleteSelectedResults');
   const modal = document.getElementById('resultModal');
   const closeButton = document.getElementById('closeReportButton');
   const downloadButton = document.getElementById('downloadReportButton');
   let allResults = [];
+  const selectedResults = new Set();
+  let visibleResults = [];
+  let visibleCheckboxes = [];
+  let deletingResults = false;
   let activeResult = null;
   let modalOpener = null;
 
@@ -165,8 +171,30 @@ if (page !== 'ten-key-dashboard') {
     });
 
     rows.replaceChildren();
+    selectedResults.clear();
+    visibleResults = filtered;
+    visibleCheckboxes = [];
+    selectAllButton.textContent = 'Select All';
+    selectAllButton.disabled = deletingResults || filtered.length === 0;
+    deleteButton.disabled = true;
     filtered.forEach((result, index) => {
       const row = rows.insertRow();
+      const selectionCell = row.insertCell();
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.className = 'result-select';
+      checkbox.disabled = deletingResults;
+      checkbox.setAttribute('aria-label', `Select 10-key result for ${result.name || 'candidate'}`);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) selectedResults.add(result.id);
+        else selectedResults.delete(result.id);
+        deleteButton.disabled = deletingResults || selectedResults.size === 0;
+        selectAllButton.textContent = visibleCheckboxes.length > 0 && visibleCheckboxes.every(item => item.checked)
+          ? 'Deselect All'
+          : 'Select All';
+      });
+      visibleCheckboxes.push(checkbox);
+      selectionCell.appendChild(checkbox);
       const outcome = isPassed(result);
       const values = [
         String(index + 1),
@@ -199,6 +227,54 @@ if (page !== 'ten-key-dashboard') {
     document.getElementById('emptyState').hidden = !noResults;
     document.getElementById('filterEmptyState').hidden = noResults || filtered.length > 0;
   }
+
+  selectAllButton.addEventListener('click', () => {
+    if (deletingResults) return;
+    const shouldSelectAll = visibleCheckboxes.some(checkbox => !checkbox.checked);
+    visibleCheckboxes.forEach((checkbox, index) => {
+      checkbox.checked = shouldSelectAll;
+      if (shouldSelectAll) selectedResults.add(visibleResults[index].id);
+      else selectedResults.delete(visibleResults[index].id);
+    });
+    deleteButton.disabled = selectedResults.size === 0;
+    selectAllButton.textContent = shouldSelectAll ? 'Deselect All' : 'Select All';
+  });
+
+  deleteButton.addEventListener('click', async () => {
+    if (deletingResults) return;
+    const selectedIds = [...selectedResults];
+    if (selectedIds.length === 0) return;
+    if (!window.confirm(`Delete ${selectedIds.length} selected 10-key result${selectedIds.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+    deletingResults = true;
+    visibleCheckboxes.forEach(checkbox => { checkbox.disabled = true; });
+    deleteButton.disabled = true;
+    selectAllButton.disabled = true;
+    let deletedCount = 0;
+    try {
+      for (let start = 0; start < selectedIds.length; start += 450) {
+        const batchIds = selectedIds.slice(start, start + 450);
+        const batch = writeBatch(adminDb);
+        batchIds.forEach(id => batch.delete(doc(adminDb, 'tenKeyResults', id)));
+        await batch.commit();
+        deletedCount += batchIds.length;
+      }
+    } catch (error) {
+      deletingResults = false;
+      console.error('Unable to delete selected 10-key results from Firebase:', error);
+      const detail = deletedCount
+        ? `${deletedCount} result${deletedCount === 1 ? ' was' : 's were'} deleted before the error. `
+        : '';
+      showMessage(message, `${detail}Unable to delete all selected 10-key results. Check administrator permissions and try again.`);
+      renderResults();
+      return;
+    }
+
+    deletingResults = false;
+    const deletedIds = new Set(selectedIds);
+    allResults = allResults.filter(result => !deletedIds.has(result.id));
+    updateSummary();
+    renderResults();
+  });
 
   function listenForResults() {
     return onSnapshot(collection(adminDb, 'tenKeyResults'), snapshot => {

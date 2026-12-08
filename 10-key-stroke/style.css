@@ -4,12 +4,7 @@ body {
   overflow-x: hidden;
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(255, 255, 255, .28) 0 34px, transparent 35px),
-    radial-gradient(circle at 78% 24%, rgba(255, 255, 255, .2) 0 58px, transparent 59px),
-    radial-gradient(circle at 34% 78%, rgba(255, 255, 255, .18) 0 44px, transparent 45px),
-    radial-gradient(circle at 92% 86%, rgba(255, 255, 255, .24) 0 72px, transparent 73px),
-    linear-gradient(135deg, #b8d9f7 0%, #dceeff 52%, #a9c9eb 100%);
+  background: #f2f6fa url("../backround%20portal%20image.png") center / cover no-repeat;
   color: #233d5b;
   font-family: 'Segoe UI', Arial, sans-serif;
 }
@@ -188,6 +183,12 @@ td { color: #2e455d; font-size: 13px; }
 .filter-grid label { display: grid; gap: 6px; color: #30475f; font-size: 13px; font-weight: 650; }
 .filter-grid input, .filter-grid select { min-width: 0; min-height: 41px; padding: 0 10px; border: 1px solid #cbd9e8; border-radius: 8px; background: #fff; color: #26384b; }
 .results-table { min-width: 960px; }
+.result-select { width: 18px; height: 18px; accent-color: #1767a8; cursor: pointer; vertical-align: middle; }
+.bulk-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.bulk-actions button { min-height: 40px; padding: 0 14px; border: 1px solid #1767a8; border-radius: 7px; background: #fff; color: #1767a8; font-size: 15px; font-weight: 700; cursor: pointer; }
+.bulk-actions .bulk-delete { border-color: #d94f70; color: #b4234a; }
+.bulk-actions .bulk-delete:hover:not(:disabled) { background: #fff0f3; }
+.bulk-actions button:disabled { cursor: not-allowed; opacity: .5; }
 .outcome-passed { color: #207346; font-weight: 750; }
 .outcome-below { color: #a63b2c; font-weight: 750; }
 .view-button { min-height: 34px; padding: 0 10px; border: 1px solid #cbd9e8; border-radius: 7px; background: #f5f9fd; color: #174f9d; font-weight: 700; cursor: pointer; }

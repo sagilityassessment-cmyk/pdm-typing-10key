@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Prose Typing Test Dashboard</title>
   <link rel="icon" type="image/png" href="../logo.png" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body data-page="typing-dashboard">
   <p id="dashboardLoading" class="dashboard-loading" role="status">Checking administrator access...</p>
@@ -64,6 +64,7 @@
         <table class="typing-results-table">
           <thead>
             <tr>
+              <th scope="col">Delete</th>
               <th scope="col">#</th>
               <th scope="col">Name</th>
               <th scope="col">Email</th>
@@ -81,6 +82,10 @@
         </table>
         <p id="typingEmptyState" class="typing-empty-state" hidden>No typing test results have synced yet.</p>
         <p id="typingFilterEmptyState" class="typing-empty-state" hidden>No results match these filters.</p>
+      </div>
+      <div class="bulk-actions">
+        <button id="selectAllResults" type="button" disabled>Select All</button>
+        <button id="deleteSelectedResults" class="bulk-delete" type="button" disabled>Delete</button>
       </div>
       <p class="typing-sync-note">Prose typing results are stored separately in the shared Firebase project. Candidate history on the test screen remains local to that browser.</p>
     </section>
@@ -123,6 +128,6 @@
     </section>
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script type="module" src="admin.js?v=3"></script>
+  <script type="module" src="admin.js?v=4"></script>
 </body>
 </html>

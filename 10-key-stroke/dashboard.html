@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>10-Key Assessment Dashboard</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-page="ten-key-dashboard">
   <p id="dashboardLoading" class="loading-message" role="status">Checking administrator access…</p>
@@ -53,11 +53,15 @@
       </div>
       <div class="table-wrap">
         <table class="results-table">
-          <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Location</th><th>Seat</th><th>Date</th><th>Time</th><th>SPM</th><th>Accuracy</th><th>Outcome</th><th>Details</th></tr></thead>
+          <thead><tr><th>Delete</th><th>#</th><th>Name</th><th>Email</th><th>Location</th><th>Seat</th><th>Date</th><th>Time</th><th>SPM</th><th>Accuracy</th><th>Outcome</th><th>Details</th></tr></thead>
           <tbody id="resultsRows"></tbody>
         </table>
         <p id="emptyState" class="empty-state" hidden>No 10-key results have synced yet.</p>
         <p id="filterEmptyState" class="empty-state" hidden>No results match these filters.</p>
+      </div>
+      <div class="bulk-actions">
+        <button id="selectAllResults" type="button" disabled>Select All</button>
+        <button id="deleteSelectedResults" class="bulk-delete" type="button" disabled>Delete</button>
       </div>
     </section>
   </main>
@@ -91,6 +95,6 @@
     </section>
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script type="module" src="admin.js?v=1"></script>
+  <script type="module" src="admin.js?v=2"></script>
 </body>
 </html>

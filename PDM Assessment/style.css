@@ -1,7 +1,7 @@
 :root {
   font-family: "Segoe UI", Arial, sans-serif;
   color: #1d2b3d;
-  background: #f3f6fa;
+  background: #f3f6fa url("../backround%20portal%20image.png") center / cover no-repeat;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
