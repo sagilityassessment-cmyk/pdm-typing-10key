@@ -1,0 +1,841 @@
+import { signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {
+  collection,
+  doc,
+  onSnapshot,
+  runTransaction,
+  setDoc,
+  writeBatch
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
+
+(() => {
+  'use strict';
+
+  const RESULTS_KEY = 'pdmAssessmentResults';
+  const CANDIDATE_KEY = 'pdmAssessmentCandidate';
+  const PROGRESS_KEY = 'pdmAssessmentProgress';
+  const ASSESSMENT_DURATION_MS = 35 * 60 * 1000;
+  const PASSING_SCORE = 31;
+  const TOTAL_POINTS = 36;
+  let candidateAuthPromise;
+
+  const answers = {
+    q1a: [['123rd jackson blvd', 'jersey city', 'nj', '07220']],
+    q1b: [['748 784 1245'], ['7487841245']],
+    q1c: [['123rd jackson blvd', 'jersey city', 'nj', '07220']],
+    q1d: [['dr s v kumar'], ['s v kumar']],
+    q1e: [['dr s v kumar'], ['s v kumar']],
+    q1f: [['dr s v kumar'], ['s v kumar']],
+    q2aBuyer: [['dr baldwin'], ['baldwin']],
+    q2aDate: [['january 2 2017'], ['jan 2 2017'], ['2 january 2017'], ['2nd january 2017'], ['2 jan 2017'], ['2nd jan 2017'], ['01 02 2017'], ['01 02']],
+    q2b: [['208 522 8061'], ['2085228061']],
+    q2c: [['zimbi dental']],
+    q2d: [['zimbi dental']],
+    q2e: [['zimbi dental']],
+    q3: [['true']],
+    q4aAddress: [
+      ['425', 'south avalon', 'park blvd', 'suite 500', 'orlando', '32828'],
+      ['425', 'south avalon', 'park boulevard', 'suite 500', 'orlando', '32828'],
+      ['425', 'south avalon', 'park blvd', 'ste 500', 'orlando', '32828'],
+      ['425', 'south avalon', 'park boulevard', 'ste 500', 'orlando', '32828'],
+      ['425', 's avalon', 'park blvd', 'suite 500', 'orlando', '32828'],
+      ['425', 's avalon', 'park boulevard', 'suite 500', 'orlando', '32828'],
+      ['425', 's avalon', 'park blvd', 'ste 500', 'orlando', '32828'],
+      ['425', 's avalon', 'park boulevard', 'ste 500', 'orlando', '32828']
+    ],
+    q4aTaxId: [['820885757']],
+    q4bAddress: [
+      ['6415', 'south chickasaw trail', 'orlando', '32829'],
+      ['6415', 'south chickasaw trl', 'orlando', '32829'],
+      ['6415', 's chickasaw trail', 'orlando', '32829'],
+      ['6415', 's chickasaw trl', 'orlando', '32829']
+    ],
+    q4bTaxId: [['270080079']],
+    q4c: [['split', 'practice', 'partnership'], ['split', 'practices', 'partnership']],
+    q4d: [['05 01 2017'], ['may 1 2017'], ['may 01 2017']],
+    q5r1initial: [['05 20 10'], ['05 20 2010']],
+    q5r1next: [['11 20 12'], ['11 20 2012']],
+    q5r2initial: [['08 19 10'], ['08 19 2010']],
+    q5r2next: [['02 19 13'], ['02 19 2013']],
+    q5r3last: [['05 20 10'], ['05 20 2010']],
+    q5r3next: [['11 20 12'], ['11 20 2012']],
+    q5r4last: [['08 23 10'], ['08 23 2010']],
+    q5r4next: [['02 23 13'], ['02 23 2013']],
+    q6aTermDate: [['03 31 2017'], ['march 31 2017'], ['31st march 2017']],
+    q6aEffectiveDate: [['04 01 2017'], ['april 1 2017'], ['1st april 2017']],
+    q6b: [['no phone'], ['no phone number'], ['no number'], ['not provided']],
+    q7a: [['03 01 2016'], ['03 01'], ['march 1 2016'], ['march 1'], ['1st march 2016'], ['1st march']],
+    q7b: [
+      ['not see', 'thursday', 'saturday', 'alternate sunday'],
+      ['not available', 'thursday', 'saturday', 'alternate sunday']
+    ],
+    q8a: [['08 15 2000'], ['august 15 2000']],
+    q8bStartDate: [['07 01 1996'], ['july 1 1996']],
+    q8bEndDate: [['08 15 2000'], ['august 15 2000']],
+    q8c: [['01 01 2016'], ['january 1 2016']],
+    q8dStartDate: [['09 01 2010'], ['september 1 2010']],
+    q8dEndDate: [['09 12 2014'], ['september 12 2014']],
+    q8e: [['hindi', 'urdu']],
+    q8f: [['2002']],
+    q8g: [['06 15 2006'], ['june 15 2006']],
+    q8h: [
+      ['age limit', '0 5'],
+      ['age limit', '0 to 5'],
+      ['age limit'],
+      ['0 5'],
+      ['0 to 5'],
+      ['cannot', '8 year']
+    ]
+  };
+
+  function readResults() {
+    const raw = localStorage.getItem(RESULTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('Saved assessment results are not in the expected format.');
+    return parsed;
+  }
+
+  function createResultId() {
+    return `pdm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function normalizePdmResult(result, id = result && result.id) {
+    const score = Number(result && result.score);
+    const normalizedScore = Number.isFinite(score) ? score : 0;
+    return {
+      id: String(id || createResultId()),
+      name: typeof result?.name === 'string' && result.name ? result.name : 'Unknown candidate',
+      email: typeof result?.email === 'string' ? result.email : '',
+      location: typeof result?.location === 'string' ? result.location : '',
+      score: normalizedScore,
+      total: Number.isFinite(Number(result && result.total)) ? Number(result.total) : TOTAL_POINTS,
+      percentage: Number.isFinite(Number(result && result.percentage))
+        ? Number(result.percentage)
+        : Math.round(normalizedScore / TOTAL_POINTS * 100),
+      passed: typeof (result && result.passed) === 'boolean'
+        ? result.passed
+        : normalizedScore >= PASSING_SCORE,
+      submittedAt: Number.isFinite(Number(result && result.submittedAt)) ? Number(result.submittedAt) : 0,
+      sections: Array.isArray(result && result.sections) ? result.sections : []
+    };
+  }
+
+  function pdmResultDocument(result, candidateUid) {
+    return { ...normalizePdmResult(result), candidateUid };
+  }
+
+  async function getPdmCandidateUser() {
+    if (!candidateAuthPromise) {
+      candidateAuthPromise = candidateAuth.authStateReady()
+        .then(() => candidateAuth.currentUser || signInAnonymously(candidateAuth).then(credential => credential.user))
+        .catch(error => {
+          candidateAuthPromise = null;
+          throw error;
+        });
+    }
+    return candidateAuthPromise;
+  }
+
+  async function savePdmResult(result) {
+    const candidateUser = await getPdmCandidateUser();
+    await setDoc(doc(candidateDb, 'pdmResults', result.id), pdmResultDocument(result, candidateUser.uid));
+  }
+
+  async function migrateLocalPdmResults() {
+    const localResults = readResults();
+    for (const result of localResults) {
+      if (!result || typeof result !== 'object' || result.cloudSynced) continue;
+      if (typeof result.id !== 'string' || !result.id) result.id = createResultId();
+      const resultReference = doc(adminDb, 'pdmResults', result.id);
+      await runTransaction(adminDb, async transaction => {
+        const existing = await transaction.get(resultReference);
+        if (!existing.exists()) transaction.set(resultReference, pdmResultDocument(result, 'migrated'));
+      });
+      result.cloudSynced = true;
+      localStorage.setItem(RESULTS_KEY, JSON.stringify(localResults));
+    }
+  }
+
+  function readProgressStore() {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error('Saved assessment progress is not in the expected format.');
+    return parsed;
+  }
+
+  function normalize(value) {
+    return String(value || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+  }
+
+  function candidateIdentity(candidate) {
+    return `${normalize(candidate.name)}|${String(candidate.email || '').trim().toLowerCase()}`;
+  }
+
+  function hasCompletedAssessment(email) {
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    return Boolean(normalizedEmail && readResults().some(result =>
+      result && String(result.email || '').trim().toLowerCase() === normalizedEmail
+    ));
+  }
+
+  function formatDateInput(field) {
+    const placeholder = field.placeholder;
+    const yearDigits = placeholder.includes('MM/DD/YYYY') ? 4 : 2;
+    const digitsPerDate = 4 + yearDigits;
+    const isRange = placeholder.includes(';') || placeholder.includes(' to ');
+    const separator = placeholder.includes(';') ? '; ' : ' to ';
+    const digits = field.value.replace(/\D/g, '').slice(0, digitsPerDate * (isRange ? 2 : 1));
+    const formatDate = dateDigits => {
+      let formatted = dateDigits.slice(0, 2);
+      if (dateDigits.length > 2) formatted += `/${dateDigits.slice(2, 4)}`;
+      if (dateDigits.length > 4) formatted += `/${dateDigits.slice(4, digitsPerDate)}`;
+      return formatted;
+    };
+
+    field.value = formatDate(digits.slice(0, digitsPerDate));
+    if (isRange && digits.length > digitsPerDate) {
+      field.value += separator + formatDate(digits.slice(digitsPerDate));
+    }
+  }
+
+  function isCorrect(answerId, value) {
+    const normalized = normalize(value);
+    const options = answers[answerId];
+    return Boolean(normalized && options && options.some(requiredTerms => requiredTerms.every(term => normalized.includes(normalize(term)))));
+  }
+
+  function formatDate(value) {
+    return new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function dateFilterValue(value) {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[character]);
+  }
+
+  function buildReportHtml(result) {
+    const logoUrl = escapeHtml(new URL('sagility-logo.png', window.location.href).href);
+    const hasAnswers = Array.isArray(result.sections) && result.sections.length > 0;
+    const hasUngradedAnswers = hasAnswers && result.sections.some(section =>
+      section.questions.some(item => typeof item.correct !== 'boolean')
+    );
+    const sectionsHtml = hasAnswers
+      ? result.sections.map(section => `
+          <section class="report-section">
+            <h2>${escapeHtml(section.title)}</h2>
+            <p class="context">${escapeHtml(section.context)}</p>
+            ${section.questions.map(item => `
+              <article class="question-answer">
+                <h3>${escapeHtml(item.prompt)}${typeof item.correct === 'boolean' ? `<svg class="answer-mark ${item.correct ? 'answer-mark-correct' : 'answer-mark-incorrect'}" viewBox="0 0 24 24" role="img" aria-label="${item.correct ? 'Correct' : 'Incorrect'}"><title>${item.correct ? 'Correct' : 'Incorrect'}</title><path d="${item.correct ? 'M4 12.5l5 5L20 6.5' : 'M5 5l14 14M19 5L5 19'}"></path></svg>` : ''}</h3>
+                <p>${escapeHtml(item.answer)}</p>
+              </article>
+            `).join('')}
+          </section>
+        `).join('')
+      : '<p class="notice">Answers were not saved for this older attempt, so only its result details are available.</p>';
+    const gradingNotice = hasUngradedAnswers
+      ? '<p class="notice">Answer-level checkmarks are unavailable for this older attempt. New submissions include them.</p>'
+      : '';
+
+    return `<!doctype html>
+      <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>PDM Assessment - ${escapeHtml(result.name)}</title>
+        <style>
+          * { box-sizing: border-box; }
+          body { max-width: 900px; margin: 0 auto; padding: 32px; color: #23364a; font: 16px/1.55 Arial, sans-serif; }
+          h1 { margin: 0; color: #18395d; font-size: 30px; }
+          h2 { margin: 0 0 10px; color: #1e3c5a; font-size: 21px; }
+          h3 { margin: 0 0 6px; color: #35495e; font-size: 16px; }
+          .toolbar { display: flex; gap: 10px; margin-bottom: 20px; }
+          .toolbar button { padding: 10px 16px; border: 0; border-radius: 6px; background: #1767a8; color: white; font-size: 16px; font-weight: bold; cursor: pointer; }
+          .toolbar button:disabled { cursor: wait; opacity: .6; }
+          .toolbar .back-button { border: 1px solid #cbd6e1; background: #f7f9fb; color: #354c63; }
+          .report-header { display: flex; align-items: center; gap: 22px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid #dce5ed; }
+          .report-logo { display: block; width: 170px; height: auto; object-fit: contain; }
+          .report-eyebrow { margin: 0 0 4px; color: #197c77; font-size: 11px; font-weight: bold; letter-spacing: 1.4px; }
+          .creator-credit { margin: 4px 0 0; color: #18395d; font: 700 16px/1.3 Arial, sans-serif; text-align: left; }
+          .summary { margin: 20px 0 28px; padding: 16px; border: 1px solid #dce5ed; border-radius: 8px; background: #f7fafc; }
+          .summary p, .context { margin: 5px 0; }
+          .report-section { margin: 24px 0; padding-top: 16px; border-top: 2px solid #dce5ed; }
+          .context { margin-bottom: 16px; color: #53677d; }
+          .question-answer { margin: 12px 0; padding: 12px 14px; border: 1px solid #e1e8ef; border-radius: 7px; break-inside: avoid; }
+          .question-answer p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+          .answer-mark { float: right; width: 22px; height: 22px; margin-left: 12px; overflow: visible; }
+          .answer-mark path { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+          .answer-mark-correct path { stroke: #207346; }
+          .answer-mark-incorrect path { stroke: #b42318; }
+          .notice { padding: 12px; background: #fff5e5; color: #72521c; }
+          @media print {
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            body { max-width: none; padding: 0; }
+            .toolbar { display: none; }
+            .report-header { break-inside: avoid; }
+          }
+          @media (max-width: 560px) {
+            body { padding: 20px; }
+            .report-header { align-items: flex-start; flex-direction: column; gap: 12px; }
+            .report-logo { width: 145px; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="toolbar">
+          <button id="downloadReportButton" type="button" disabled>Download PDF</button>
+          <button type="button" class="back-button" onclick="window.close()">Back</button>
+        </div>
+        <header class="report-header">
+          <img id="reportLogo" class="report-logo" src="${logoUrl}" alt="Sagility logo">
+          <div><p class="report-eyebrow">CANDIDATE PERFORMANCE REPORT</p><h1>PDM Assessment Result</h1><p class="creator-credit">Created by: Richiel Caña</p></div>
+        </header>
+        <p id="logoLoadNotice" class="notice" role="alert" hidden>The Sagility logo could not be loaded, so the PDF download is unavailable.</p>
+        <div class="summary">
+          <p><strong>Candidate:</strong> ${escapeHtml(result.name)}</p>
+          <p><strong>Email:</strong> ${escapeHtml(result.email || 'Not recorded')}</p>
+          <p><strong>Location:</strong> ${escapeHtml(result.location)}</p>
+          <p><strong>Submitted:</strong> ${escapeHtml(formatDate(result.submittedAt))}</p>
+          <p><strong>Score:</strong> ${escapeHtml(result.score)} / ${TOTAL_POINTS} (${escapeHtml(result.percentage)}%)</p>
+          <p><strong>Result:</strong> ${result.passed ? 'Passed' : 'Not passed'}</p>
+        </div>
+        ${gradingNotice}
+        ${sectionsHtml}
+        <script>
+          const logo = document.getElementById('reportLogo');
+          const downloadButton = document.getElementById('downloadReportButton');
+          const logoNotice = document.getElementById('logoLoadNotice');
+          const updateLogoStatus = () => {
+            const loaded = logo.complete && logo.naturalWidth > 0;
+            downloadButton.disabled = !loaded;
+            logoNotice.hidden = loaded;
+          };
+          logo.addEventListener('load', updateLogoStatus);
+          logo.addEventListener('error', updateLogoStatus);
+          updateLogoStatus();
+          downloadButton.addEventListener('click', () => {
+            if (logo.complete && logo.naturalWidth > 0) window.print();
+            else updateLogoStatus();
+          });
+        </script>
+      </body>
+      </html>`;
+  }
+
+  function openResultReport(result) {
+    const reportWindow = window.open('', '_blank');
+    if (!reportWindow) throw new Error('The report window was blocked by the browser.');
+    reportWindow.document.open();
+    reportWindow.document.write(buildReportHtml(result));
+    reportWindow.document.close();
+  }
+
+  function showMessage(element, message) {
+    element.textContent = message;
+    element.hidden = false;
+  }
+
+  function showSuccessMessage(element, message) {
+    element.textContent = message;
+    element.className = 'notice notice-success';
+    element.hidden = false;
+  }
+
+  async function initResults() {
+    const tbody = document.getElementById('resultsBody');
+    const emptyState = document.getElementById('emptyState');
+    const filterEmptyState = document.getElementById('filterEmptyState');
+    const candidateFilter = document.getElementById('candidateFilter');
+    const resultFilter = document.getElementById('resultFilter');
+    const dateFilter = document.getElementById('dateFilter');
+    const locationFilter = document.getElementById('locationFilter');
+    const selectAllButton = document.getElementById('selectAllResults');
+    const deleteButton = document.getElementById('deleteSelectedResults');
+    const loading = document.getElementById('resultsLoading');
+    const message = document.getElementById('resultsMessage');
+    emptyState.hidden = true;
+    let results = [];
+    let migrationFailed = false;
+    const selectedResults = new Set();
+    let visibleResults = [];
+    let visibleCheckboxes = [];
+
+    function updateSummary() {
+      document.getElementById('totalAttempts').textContent = String(results.length);
+      document.getElementById('passedCount').textContent = String(results.filter(result => result.passed).length);
+      emptyState.hidden = results.length > 0;
+    }
+
+    function renderResults() {
+      const candidateQuery = candidateFilter.value.trim().toLowerCase();
+      const resultQuery = resultFilter.value;
+      const dateQuery = dateFilter.value;
+      const locationQuery = locationFilter.value.toLowerCase();
+      const filteredResults = results.filter(result =>
+        (!candidateQuery ||
+          String(result.name || '').toLowerCase().includes(candidateQuery) ||
+          String(result.email || '').toLowerCase().includes(candidateQuery)) &&
+        (!resultQuery || (result.passed ? 'passed' : 'failed') === resultQuery) &&
+        (!dateQuery || dateFilterValue(result.submittedAt) === dateQuery) &&
+        (!locationQuery || String(result.location || '').toLowerCase() === locationQuery)
+      );
+      selectedResults.clear();
+      visibleResults = filteredResults;
+      visibleCheckboxes = [];
+      selectAllButton.textContent = 'Select All';
+      selectAllButton.disabled = filteredResults.length === 0;
+      deleteButton.disabled = true;
+      tbody.textContent = '';
+      filterEmptyState.hidden = filteredResults.length > 0 || results.length === 0;
+      filteredResults.forEach((result, index) => {
+        const row = document.createElement('tr');
+        const selectionCell = document.createElement('td');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.className = 'result-select';
+        checkbox.setAttribute('aria-label', `Select result for ${result.name || 'candidate'}`);
+        checkbox.addEventListener('change', () => {
+          if (checkbox.checked) selectedResults.add(result.id);
+          else selectedResults.delete(result.id);
+          deleteButton.disabled = selectedResults.size === 0;
+          selectAllButton.textContent = visibleCheckboxes.length > 0 && visibleCheckboxes.every(item => item.checked)
+            ? 'Deselect All'
+            : 'Select All';
+        });
+        visibleCheckboxes.push(checkbox);
+        selectionCell.appendChild(checkbox);
+        row.appendChild(selectionCell);
+        [
+          String(index + 1),
+          result.name,
+          result.email || 'Not recorded',
+          result.location,
+          formatDate(result.submittedAt),
+          `${result.score} / ${TOTAL_POINTS} (${result.percentage}%)`
+        ].forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+        const statusCell = document.createElement('td');
+        const status = document.createElement('span');
+        status.className = `status ${result.passed ? 'status-passed' : 'status-failed'}`;
+        status.textContent = result.passed ? 'Passed' : 'Not passed';
+        statusCell.appendChild(status);
+        row.appendChild(statusCell);
+
+        const reportCell = document.createElement('td');
+        const viewButton = document.createElement('button');
+        viewButton.type = 'button';
+        viewButton.className = 'button button-secondary button-small';
+        viewButton.textContent = 'View result';
+        viewButton.addEventListener('click', () => {
+          try {
+            openResultReport(result);
+          } catch (error) {
+            console.error('Unable to open PDM assessment result report:', error);
+            showMessage(message, 'Unable to open the result. Allow pop-ups for this page and try again.');
+          }
+        });
+        reportCell.appendChild(viewButton);
+        row.appendChild(reportCell);
+        tbody.appendChild(row);
+      });
+    }
+
+    selectAllButton.addEventListener('click', () => {
+      const shouldSelectAll = visibleCheckboxes.some(checkbox => !checkbox.checked);
+      visibleCheckboxes.forEach((checkbox, index) => {
+        checkbox.checked = shouldSelectAll;
+        if (shouldSelectAll) selectedResults.add(visibleResults[index].id);
+        else selectedResults.delete(visibleResults[index].id);
+      });
+      deleteButton.disabled = selectedResults.size === 0;
+      selectAllButton.textContent = shouldSelectAll ? 'Deselect All' : 'Select All';
+    });
+
+    deleteButton.addEventListener('click', async () => {
+      const selectedIds = [...selectedResults];
+      if (selectedIds.length === 0) return;
+      if (!window.confirm(`Delete ${selectedIds.length} selected assessment result${selectedIds.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+      deleteButton.disabled = true;
+      try {
+        for (let start = 0; start < selectedIds.length; start += 450) {
+          const batch = writeBatch(adminDb);
+          selectedIds.slice(start, start + 450).forEach(id => batch.delete(doc(adminDb, 'pdmResults', id)));
+          await batch.commit();
+        }
+      } catch (error) {
+        console.error('Unable to delete selected PDM assessment results from Firebase:', error);
+        showMessage(message, 'Unable to delete the selected results from Firebase. Check Firestore rules and try again.');
+        return;
+      }
+
+      try {
+        const localResults = readResults().filter(result => !result || !selectedIds.includes(String(result.id)));
+        localStorage.setItem(RESULTS_KEY, JSON.stringify(localResults));
+      } catch (error) {
+        console.error('Unable to update the local PDM results cache after cloud deletion:', error);
+        showMessage(message, 'The results were deleted from Firebase, but this browser’s local cache could not be updated.');
+      }
+      results = results.filter(result => !selectedIds.includes(result.id));
+      updateSummary();
+      renderResults();
+    });
+
+    candidateFilter.addEventListener('input', renderResults);
+    resultFilter.addEventListener('change', renderResults);
+    dateFilter.addEventListener('input', renderResults);
+    locationFilter.addEventListener('change', renderResults);
+
+    try {
+      await migrateLocalPdmResults();
+    } catch (error) {
+      migrationFailed = true;
+      console.error('Unable to migrate local PDM assessment results to Firebase:', error);
+      showMessage(message, 'Some previous results from this browser could not be synced. Check your connection and Firestore rules.');
+    }
+
+    onSnapshot(collection(adminDb, 'pdmResults'), snapshot => {
+      results = snapshot.docs
+        .map(document => normalizePdmResult(document.data(), document.id))
+        .sort((a, b) => b.submittedAt - a.submittedAt);
+      updateSummary();
+      renderResults();
+      loading.hidden = true;
+      if (!migrationFailed) message.hidden = true;
+    }, error => {
+      console.error('Unable to load PDM assessment results from Firebase:', error);
+      loading.hidden = true;
+      emptyState.hidden = true;
+      filterEmptyState.hidden = true;
+      showMessage(message, 'Unable to load shared results from Firebase. Confirm Firestore is enabled and its rules allow administrator reads.');
+    });
+  }
+
+  function initCandidateForm() {
+    const form = document.getElementById('candidateForm');
+    const message = document.getElementById('candidateMessage');
+    const emailField = form.querySelector('input[name="email"]');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const completedMessage = 'You have already successfully completed the assessment with this email address. Please contact the administrator if you need assistance.';
+
+    function updateCompletionStatus() {
+      if (!emailField.value.trim() || !emailField.validity.valid) {
+        message.className = 'notice';
+        message.hidden = true;
+        submitButton.disabled = false;
+        return;
+      }
+      try {
+        const completed = hasCompletedAssessment(emailField.value);
+        submitButton.disabled = completed;
+        if (completed) showSuccessMessage(message, completedMessage);
+        else {
+          message.className = 'notice';
+          message.hidden = true;
+        }
+      } catch (error) {
+        console.error('Unable to check completed PDM assessment history:', error);
+        submitButton.disabled = true;
+        showMessage(message, 'Assessment history could not be checked in this browser. Please contact the administrator.');
+      }
+    }
+
+    emailField.addEventListener('input', updateCompletionStatus);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const candidate = {
+        name: String(data.get('name') || '').trim(),
+        email: String(data.get('email') || '').trim(),
+        location: String(data.get('location') || '').trim()
+      };
+      if (!candidate.name || !candidate.email || !candidate.location) {
+        showMessage(message, 'Enter the candidate name, email address, and location to continue.');
+        return;
+      }
+      try {
+        if (hasCompletedAssessment(candidate.email)) {
+          submitButton.disabled = true;
+          showSuccessMessage(message, completedMessage);
+          return;
+        }
+      } catch (error) {
+        console.error('Unable to check completed PDM assessment history:', error);
+        showMessage(message, 'Assessment history could not be checked in this browser. Please contact the administrator.');
+        return;
+      }
+      try {
+        localStorage.setItem(CANDIDATE_KEY, JSON.stringify(candidate));
+      } catch (error) {
+        console.error('Unable to save PDM assessment candidate details:', error);
+        showMessage(message, 'Candidate details could not be saved in this browser. Check storage permissions and try again.');
+        return;
+      }
+      window.location.href = 'assessment.html';
+    });
+  }
+
+  function initAssessment() {
+    let candidate;
+    const message = document.getElementById('assessmentMessage');
+    try {
+      const stored = localStorage.getItem(CANDIDATE_KEY);
+      candidate = stored ? JSON.parse(stored) : null;
+    } catch (error) {
+      console.error('Unable to read PDM assessment candidate details:', error);
+      showMessage(message, 'Candidate information could not be read from this browser. Please return to the candidate details page.');
+      return;
+    }
+    if (!candidate || !candidate.name || !candidate.email || !candidate.location) {
+      window.location.replace('candidate.html');
+      return;
+    }
+    document.getElementById('candidateName').textContent = candidate.name;
+    const fields = [...document.querySelectorAll('[data-answer]')];
+    fields.forEach(field => {
+      field.addEventListener('paste', event => event.preventDefault());
+      field.addEventListener('drop', event => event.preventDefault());
+      field.addEventListener('beforeinput', event => {
+        if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
+          event.preventDefault();
+        }
+      });
+    });
+    const identity = candidateIdentity(candidate);
+    let progressStore;
+    try {
+      progressStore = readProgressStore();
+    } catch (error) {
+      console.error('Unable to read saved PDM assessment progress:', error);
+      showMessage(message, 'Saved assessment progress could not be read from this browser. Check browser storage and try again.');
+      return;
+    }
+    const savedProgress = progressStore.find(progress => progress && progress.identity === identity);
+    let remainingMs = ASSESSMENT_DURATION_MS;
+    let savedAnswers = {};
+    if (savedProgress) {
+      const savedRemaining = Number(savedProgress.remainingMs);
+      if (Number.isFinite(savedRemaining) && savedRemaining >= 0) remainingMs = savedRemaining;
+      if (savedProgress.answers && typeof savedProgress.answers === 'object' && !Array.isArray(savedProgress.answers)) {
+        savedAnswers = savedProgress.answers;
+      }
+    }
+    fields.forEach(field => {
+      const savedValue = savedAnswers[field.dataset.answer];
+      if (typeof savedValue === 'string') field.value = savedValue;
+    });
+    fields.filter(field => typeof field.placeholder === 'string' && field.placeholder.includes('MM/DD/YY')).forEach(field => {
+      field.addEventListener('input', () => formatDateInput(field));
+    });
+    const form = document.getElementById('assessmentForm');
+    const timer = document.getElementById('assessmentTimer');
+    const submitButton = form.querySelector('button[type="submit"]');
+    const deadline = Date.now() + remainingMs;
+    let timeExpired = false;
+    let submitted = false;
+    let saving = false;
+    let pendingResult = null;
+    let timerInterval;
+    let progressSaveWarningShown = false;
+
+    function persistProgress(remaining = Math.max(0, deadline - Date.now())) {
+      if (submitted) return true;
+      const answersSnapshot = {};
+      fields.forEach(field => {
+        answersSnapshot[field.dataset.answer] = field.value;
+      });
+      const progress = { identity, remainingMs: Math.max(0, remaining), answers: answersSnapshot };
+      const progressIndex = progressStore.findIndex(item => item && item.identity === identity);
+      if (progressIndex === -1) progressStore.push(progress);
+      else progressStore[progressIndex] = progress;
+
+      try {
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressStore));
+        progressSaveWarningShown = false;
+        return true;
+      } catch (error) {
+        if (!progressSaveWarningShown) {
+          console.error('Unable to save PDM assessment progress:', error);
+          showMessage(message, 'Your answers could not be saved for resuming. Check browser storage and keep this page open.');
+          progressSaveWarningShown = true;
+        }
+        return false;
+      }
+    }
+
+    fields.forEach(field => {
+      field.addEventListener('input', () => persistProgress());
+      field.addEventListener('change', () => persistProgress());
+    });
+    window.addEventListener('pagehide', () => persistProgress());
+    document.getElementById('logoutButton').addEventListener('click', () => {
+      if (!persistProgress()) return;
+      try {
+        localStorage.removeItem(CANDIDATE_KEY);
+      } catch (error) {
+        console.error('Unable to log out of the PDM assessment:', error);
+        showMessage(message, 'You could not be logged out because browser storage is unavailable. Please try again.');
+        return;
+      }
+      window.location.href = 'candidate.html';
+    });
+
+    async function submitAssessment(expired = false) {
+      if (submitted) return;
+      if (saving) {
+        if (expired) timeExpired = true;
+        return;
+      }
+      if (!expired && !fields.every(field => field.value.trim())) {
+        showMessage(message, 'Please answer every question before submitting.');
+        const firstEmpty = fields.find(field => !field.value.trim());
+        if (firstEmpty) firstEmpty.focus();
+        return;
+      }
+      if (expired) {
+        timeExpired = true;
+        fields.forEach(field => { field.disabled = true; });
+        timer.textContent = '00:00';
+        timer.setAttribute('aria-label', 'Time expired');
+        timer.classList.add('timer-expired');
+        submitButton.disabled = true;
+        showMessage(message, 'Time is up. Your answers are being submitted.');
+      }
+      if (!pendingResult) {
+        const score = fields.reduce((total, field) => {
+          const weight = Number(field.dataset.weight || 1);
+          return total + (isCorrect(field.dataset.answer, field.value) ? weight : 0);
+        }, 0);
+        const percentage = Math.round(score / TOTAL_POINTS * 100);
+        const sections = [...document.querySelectorAll('.question-section')].map(section => {
+          const context = [
+            section.querySelector('.section-title p'),
+            section.querySelector('.rule-list'),
+            section.querySelector('.education-scenarios')
+          ].filter(Boolean).map(element => element.innerText.trim()).join('\n\n');
+          return {
+            title: section.querySelector('.section-title h2').textContent.trim(),
+            context,
+            questions: [...section.querySelectorAll('[data-answer]')].map(field => {
+              const answer = field.value.trim();
+              const gradedAnswer = { answer, correct: isCorrect(field.dataset.answer, answer) };
+              const label = field.closest('label');
+              const labelText = label && label.querySelector('span');
+              if (labelText) return { ...gradedAnswer, prompt: labelText.textContent.trim() };
+
+              const row = field.closest('tr');
+              if (row) {
+                const headers = [...section.querySelectorAll('thead th')].map(header => header.textContent.trim());
+                const columnIndex = [...row.cells].findIndex(cell => cell.contains(field));
+                const rowContext = [...row.cells].slice(0, 3)
+                  .map((cell, index) => `${headers[index]}: ${cell.textContent.trim()}`)
+                  .join('; ');
+                return {
+                  ...gradedAnswer,
+                  prompt: `${rowContext}; ${headers[columnIndex]}`,
+                };
+              }
+              return { ...gradedAnswer, prompt: field.getAttribute('aria-label') || 'Answer' };
+            })
+          };
+        });
+        pendingResult = {
+          id: createResultId(),
+          name: candidate.name,
+          email: candidate.email,
+          location: candidate.location,
+          score,
+          total: TOTAL_POINTS,
+          percentage,
+          passed: score >= PASSING_SCORE,
+          submittedAt: Date.now(),
+          sections
+        };
+      }
+
+      saving = true;
+      fields.forEach(field => { field.disabled = true; });
+      submitButton.disabled = true;
+      showMessage(message, 'Saving your result to the shared assessment database...');
+      try {
+        await savePdmResult(pendingResult);
+      } catch (error) {
+        saving = false;
+        console.error('Unable to sync PDM assessment result to Firebase:', error);
+        submitButton.disabled = false;
+        submitButton.textContent = 'Retry syncing result';
+        showMessage(message, 'Your result could not sync to Firebase. Check your connection and try again; your answers are still on this page.');
+        return;
+      }
+
+      submitted = true;
+      saving = false;
+      clearInterval(timerInterval);
+      try {
+        const results = readResults();
+        if (!results.some(result => result && result.id === pendingResult.id)) {
+          results.push({ ...pendingResult, cloudSynced: true });
+        }
+        localStorage.setItem(RESULTS_KEY, JSON.stringify(results));
+      } catch (error) {
+        console.error('Unable to update the local PDM results cache after Firebase sync:', error);
+      }
+      const progressIndex = progressStore.findIndex(item => item && item.identity === identity);
+      if (progressIndex !== -1) {
+        const [completedProgress] = progressStore.splice(progressIndex, 1);
+        try {
+          localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressStore));
+        } catch (cleanupError) {
+          progressStore.splice(progressIndex, 0, completedProgress);
+          console.error('Unable to clear submitted PDM assessment progress:', cleanupError);
+        }
+      }
+      window.location.href = 'result.html';
+    }
+
+    function updateTimer() {
+      if (submitted || timeExpired) return;
+      const remaining = Math.max(0, deadline - Date.now());
+      const secondsRemaining = Math.ceil(remaining / 1000);
+      const minutes = Math.floor(secondsRemaining / 60);
+      const seconds = secondsRemaining % 60;
+      timer.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      timer.setAttribute('aria-label', `${minutes} minutes ${seconds} seconds remaining`);
+      timer.classList.toggle('timer-warning', remaining > 0 && remaining <= 5 * 60 * 1000);
+      persistProgress(remaining);
+      if (remaining === 0) {
+        clearInterval(timerInterval);
+        timeExpired = true;
+        submitAssessment(true);
+      }
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      submitAssessment(timeExpired);
+    });
+    timerInterval = window.setInterval(updateTimer, 1000);
+    updateTimer();
+  }
+
+  const page = document.body.dataset.page;
+  if (page === 'results') document.addEventListener('pdm-admin-authenticated', initResults, { once: true });
+  if (page === 'candidate') initCandidateForm();
+  if (page === 'assessment') initAssessment();
+})();

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Sagility Assessment</title>
+  <style>
+    :root {
+      color: #23364a;
+      background: #f2f6fa;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body {
+      display: grid;
+      min-height: 100vh;
+      margin: 0;
+      padding: 32px 20px;
+      place-items: center;
+      background: #f2f6fa url("backround%20portal%20image.png") center / cover no-repeat;
+    }
+    main { width: min(760px, 100%); }
+    .panel {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(24px, 5vw, 48px);
+      border: 1px solid #e0e8f0;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 18px 48px #26466618;
+    }
+    .panel::before {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 5px;
+      background: linear-gradient(90deg, #173f78, #12a995);
+      content: "";
+    }
+    .logo { display: block; width: min(175px, 55%); height: auto; margin: 0 auto 24px; }
+    h1 { margin: 0; color: #18395d; font-size: clamp(30px, 5vw, 42px); text-align: center; }
+    .creator-credit { margin: 7px 0 10px; color: #18395d; font-size: 16px; font-weight: 700; text-align: center; }
+    .intro { margin: 0 0 28px; color: #53677d; text-align: center; }
+    .assessment-list { display: grid; gap: 14px; }
+    .assessment-item { display: grid; gap: 6px; }
+    .assessment-link {
+      display: flex;
+      min-height: 82px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      border: 1px solid #dce6ef;
+      border-radius: 12px;
+      color: #18395d;
+      text-decoration: none;
+      transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+    }
+    .assessment-link:hover, .assessment-link:focus-visible {
+      transform: translateY(-1px);
+      border-color: #7aa9d2;
+      box-shadow: 0 6px 18px #26466618;
+    }
+    .assessment-link:focus-visible { outline: 3px solid #78b6e8; outline-offset: 3px; }
+    .assessment-name { font-size: 18px; font-weight: 700; }
+    .assessment-standard { display: block; margin-top: 5px; color: #5c7190; font-size: 14px; font-weight: 400; }
+    .admin-link { justify-self: end; padding: 2px 6px; color: #1767a8; font-size: 13px; font-weight: 650; text-decoration: none; }
+    .admin-link:hover, .admin-link:focus-visible { text-decoration: underline; }
+    .arrow { color: #1767a8; font-size: 25px; line-height: 1; }
+    @media (max-width: 480px) {
+      .assessment-link { min-height: 74px; padding: 15px; }
+      .assessment-name { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel" aria-labelledby="pageTitle">
+      <img class="logo" src="PDM%20Assessment/sagility-logo.png" alt="Sagility">
+      <h1 id="pageTitle">Sagility Assessment</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <p class="intro">Choose an assessment to continue to its candidate sign-in page.</p>
+      <nav class="assessment-list" aria-label="Available assessments">
+        <div class="assessment-item">
+          <a class="assessment-link" href="10-key-stroke/login.html" target="_blank" rel="noopener">
+            <span class="assessment-name">10-Key Stroke Assessment<span class="assessment-standard">10-key proficiency: 135 SPM</span></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          <a class="admin-link" href="10-key-stroke/admin-login.html" target="_blank" rel="noopener">Admin dashboard</a>
+        </div>
+        <div class="assessment-item">
+          <a class="assessment-link" href="typing-test/login.html" target="_blank" rel="noopener">
+            <span class="assessment-name">Typing Test Assessment<span class="assessment-standard">Typing speed: 35 WPM</span></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          <a class="admin-link" href="typing-test/admin-login.html" target="_blank" rel="noopener">Admin dashboard</a>
+        </div>
+        <div class="assessment-item">
+          <a class="assessment-link" href="PDM%20Assessment/candidate.html" target="_blank" rel="noopener">
+            <span class="assessment-name">PDM Assessment<span class="assessment-standard">Passing score: 31 of 36 (85%)</span></span>
+            <span class="arrow" aria-hidden="true">›</span>
+          </a>
+          <a class="admin-link" href="PDM%20Assessment/login.html" target="_blank" rel="noopener">Admin dashboard</a>
+        </div>
+      </nav>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prose Typing Test Admin | Sign in</title>
+  <link rel="icon" type="image/png" href="../PDM%20Assessment/sagility-logo.png" />
+  <link rel="stylesheet" href="style.css?v=7" />
+</head>
+<body>
+  <main class="login-page">
+    <section class="login-card">
+      <div class="brand-inline">
+        <img class="brand-logo" src="../PDM%20Assessment/sagility-logo.png" alt="Sagility logo">
+      </div>
+      <div class="login-badge">ADMINISTRATOR PORTAL</div>
+      <h1 class="app-title">Prose Typing Test</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <p class="app-sub">Sign in to access the typing test results dashboard.</p>
+      <form id="adminLoginForm" class="admin-login-form">
+        <label class="admin-login-field" for="adminEmailInput">
+          <span>Email address</span>
+          <input id="adminEmailInput" type="email" autocomplete="username" required>
+        </label>
+        <label class="admin-login-field" for="adminPasswordInput">
+          <span>Password</span>
+          <input id="adminPasswordInput" type="password" autocomplete="current-password" required>
+        </label>
+        <p id="adminLoginMessage" class="admin-auth-message" role="status" hidden></p>
+        <button id="adminLoginButton" class="primary-btn" type="submit">
+          <span>Log in</span>
+          <span class="button-arrow" aria-hidden="true">↗</span>
+        </button>
+      </form>
+      <button id="resetAdminPassword" class="admin-reset-link" type="button">Reset password by email</button>
+      <a class="typing-admin-link" href="login.html">Back to candidate sign in</a>
+      <a class="typing-admin-link" href="../10-key-stroke/admin-login.html">10-key administrator sign in</a>
+    </section>
+  </main>
+  <script type="module" src="admin.js?v=3"></script>
+</body>
+</html>

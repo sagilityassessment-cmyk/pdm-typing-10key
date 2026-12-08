@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10-Key Assessment | Candidate sign in</title>
+  <link rel="icon" type="image/png" href="../PDM%20Assessment/sagility-logo.png">
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+  <main class="login-page">
+    <section class="login-card">
+      <img class="brand-logo" src="../PDM%20Assessment/sagility-logo.png" alt="Sagility logo">
+      <div class="login-badge">CANDIDATE ASSESSMENT</div>
+      <h1 class="app-title">10-Key Assessment</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <p class="app-sub">Enter candidate details to begin the assessment</p>
+      <div class="passing-goal"><span>Passing requirement</span><strong>135 SPM</strong></div>
+      <form id="candidateForm" class="login-form" autocomplete="off">
+        <div class="form-row">
+          <label for="fullName" class="form-label">Name:</label>
+          <input id="fullName" class="form-input" type="text" maxlength="120" required>
+        </div>
+        <div class="form-row">
+          <label for="email" class="form-label">Email:</label>
+          <input id="email" class="form-input" type="email" maxlength="254" autocomplete="email" required>
+        </div>
+        <div class="form-row">
+          <label for="location" class="form-label">Location:</label>
+          <select id="location" class="form-input" required>
+            <option value="" disabled selected>Select location</option>
+            <option value="Iloilo City">Iloilo City</option>
+            <option value="Quezon City">Quezon City</option>
+            <option value="Alabang">Alabang</option>
+            <option value="Bohol">Bohol</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="seatNumber" class="form-label">Seat number:</label>
+          <select id="seatNumber" class="form-input" required>
+            <option value="" disabled selected>Select seat number</option>
+          </select>
+        </div>
+        <button class="primary-btn" type="submit">
+          <span>Start 10-Key Assessment</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </form>
+      <nav class="login-links" aria-label="Other assessment links">
+        <a href="../typing-test/login.html">Go to prose typing test</a>
+      </nav>
+    </section>
+  </main>
+  <script>
+    const form = document.getElementById('candidateForm');
+    const emailInput = document.getElementById('email');
+    const locationSelect = document.getElementById('location');
+    const seatSelect = document.getElementById('seatNumber');
+    const savedLocation = localStorage.getItem('tenKeyLocation');
+    const savedSeat = localStorage.getItem('tenKeySeatNumber');
+    emailInput.value = localStorage.getItem('tenKeyEmail') || '';
+    const locationFromPortal = new URLSearchParams(location.search).get('location');
+    if ([...locationSelect.options].some(option => option.value === locationFromPortal)) {
+      locationSelect.value = locationFromPortal;
+    } else if ([...locationSelect.options].some(option => option.value === savedLocation)) {
+      locationSelect.value = savedLocation;
+    }
+
+    for (const seat of ['Remote', ...Array.from({ length: 30 }, (_, index) => String(index + 1))]) {
+      const option = document.createElement('option');
+      option.value = seat;
+      option.textContent = seat === 'Remote' ? 'Remote' : `Seat ${seat}`;
+      seatSelect.appendChild(option);
+    }
+    if ([...seatSelect.options].some(option => option.value === savedSeat)) seatSelect.value = savedSeat;
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = document.getElementById('fullName').value.trim();
+      const email = emailInput.value.trim();
+      if (!name || !email || !locationSelect.value || !seatSelect.value) return;
+      localStorage.setItem('tenKeyFullName', name);
+      localStorage.setItem('tenKeyEmail', email);
+      localStorage.setItem('tenKeyLocation', locationSelect.value);
+      localStorage.setItem('tenKeySeatNumber', seatSelect.value);
+      localStorage.setItem('tenKeyDate', new Date().toISOString().slice(0, 10));
+      window.location.assign('app.html');
+    });
+  </script>
+</body>
+</html>

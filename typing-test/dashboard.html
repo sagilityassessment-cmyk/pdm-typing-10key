@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prose Typing Test Dashboard</title>
+  <link rel="icon" type="image/png" href="../PDM%20Assessment/sagility-logo.png" />
+  <link rel="stylesheet" href="style.css?v=10" />
+</head>
+<body data-page="typing-dashboard">
+  <p id="dashboardLoading" class="dashboard-loading" role="status">Checking administrator access...</p>
+  <main id="typingDashboard" class="typing-dashboard" hidden>
+    <header class="typing-dashboard-header">
+      <div>
+        <p class="login-badge">ASSESSMENT CENTER</p>
+        <h1>Prose Typing Test Dashboard</h1>
+        <p class="creator-credit">Created by: Richiel Caña</p>
+        <p class="dashboard-subtitle">Live results from the shared Firebase project</p>
+      </div>
+      <div class="dashboard-header-actions">
+        <span id="signedInAdmin" class="signed-in-admin"></span>
+        <button id="adminSignOut" class="dashboard-logout" type="button">Log out</button>
+        <a class="dashboard-start-link" href="login.html">Start a prose typing test</a>
+        <a class="dashboard-logout" href="../10-key-stroke/dashboard.html">10-key dashboard</a>
+      </div>
+    </header>
+
+    <p id="dashboardMessage" class="dashboard-message" role="status" hidden></p>
+    <section class="typing-summary-grid" aria-label="Typing test overview">
+      <article class="typing-summary-card"><span>Total attempts</span><strong id="typingTotal">0</strong></article>
+      <article class="typing-summary-card"><span>Passed (35+ WPM)</span><strong id="typingPassed">0</strong></article>
+      <article class="typing-summary-card"><span>For checking (20-34 WPM)</span><strong id="typingReview">0</strong></article>
+    </section>
+
+    <section class="typing-results-panel">
+      <div class="typing-panel-heading">
+        <div>
+          <h2>Prose typing test results</h2>
+          <p>Results update automatically when candidates finish a test.</p>
+        </div>
+      </div>
+      <div class="typing-filter-grid" role="search" aria-label="Filter typing test results">
+        <label for="typingSearch">Filter by name, email or seat
+          <input id="typingSearch" type="search" autocomplete="off" placeholder="Candidate, email or seat number">
+        </label>
+        <label for="typingResultFilter">Filter by result
+          <select id="typingResultFilter">
+            <option value="">All results</option>
+            <option value="passed">Passed</option>
+            <option value="review">For checking</option>
+            <option value="failed">Retake required</option>
+          </select>
+        </label>
+        <label for="typingDateFilter">Filter by date
+          <input id="typingDateFilter" type="date">
+        </label>
+        <label for="typingLocationFilter">Filter by location
+          <select id="typingLocationFilter">
+            <option value="">All locations</option>
+          </select>
+        </label>
+      </div>
+      <div class="typing-table-wrap">
+        <table class="typing-results-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Name</th>
+              <th scope="col">Email</th>
+              <th scope="col">Location</th>
+              <th scope="col">Seat</th>
+              <th scope="col">Date</th>
+              <th scope="col">Time</th>
+              <th scope="col">WPM (min. 35)</th>
+              <th scope="col">Accuracy</th>
+              <th scope="col">Result</th>
+              <th scope="col">Details</th>
+            </tr>
+          </thead>
+          <tbody id="typingResultsBody"></tbody>
+        </table>
+        <p id="typingEmptyState" class="typing-empty-state" hidden>No typing test results have synced yet.</p>
+        <p id="typingFilterEmptyState" class="typing-empty-state" hidden>No results match these filters.</p>
+      </div>
+      <p class="typing-sync-note">Prose typing results are stored separately in the shared Firebase project. Candidate history on the test screen remains local to that browser.</p>
+    </section>
+  </main>
+  <div id="typingResultModal" class="typing-result-modal" hidden>
+    <section class="typing-result-dialog" role="dialog" aria-modal="true" aria-labelledby="typingResultTitle" tabindex="-1">
+      <header class="typing-result-header">
+        <div>
+          <p class="login-badge">CANDIDATE REPORT</p>
+          <h2 id="typingResultTitle">Typing test result</h2>
+        </div>
+        <button id="closeTypingResult" class="dashboard-logout" type="button">Close</button>
+      </header>
+      <div class="typing-result-meta">
+        <p><strong>Candidate:</strong> <span id="detailCandidate"></span></p>
+        <p><strong>Email:</strong> <span id="detailEmail"></span></p>
+        <p><strong>Location:</strong> <span id="detailLocation"></span></p>
+        <p><strong>Seat:</strong> <span id="detailSeat"></span></p>
+        <p><strong>Date:</strong> <span id="detailDate"></span></p>
+        <p><strong>Duration:</strong> <span id="detailDuration"></span></p>
+      </div>
+      <div class="typing-result-scores">
+        <article><span>WPM</span><strong id="detailWpm"></strong></article>
+        <article><span>Accuracy</span><strong id="detailAccuracy"></strong></article>
+        <article><span>Result</span><strong id="detailOutcome"></strong></article>
+      </div>
+      <p id="transcriptUnavailable" class="typing-transcript-notice" hidden>Typed text was not saved for this older attempt. New attempts include the passage and candidate response.</p>
+      <div class="typing-transcript-sections">
+        <section>
+          <h3>Prose typing test</h3>
+          <div class="typing-transcript-pair">
+            <div><h4>Passage</h4><pre id="detailProsePrompt"></pre></div>
+            <div><h4>Candidate typed</h4><pre id="detailProseResponse"></pre></div>
+          </div>
+        </section>
+      </div>
+      <footer class="typing-result-actions">
+        <button id="downloadTypingResult" class="dashboard-start-link" type="button">Download result PDF</button>
+      </footer>
+    </section>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script type="module" src="admin.js?v=3"></script>
+</body>
+</html>

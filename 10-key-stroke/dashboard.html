@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10-Key Assessment Dashboard</title>
+  <link rel="icon" type="image/png" href="../PDM%20Assessment/sagility-logo.png">
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body data-page="ten-key-dashboard">
+  <p id="dashboardLoading" class="loading-message" role="status">Checking administrator access…</p>
+  <main id="dashboard" class="dashboard" hidden>
+    <header class="dashboard-header">
+      <div>
+        <p class="eyebrow">ASSESSMENT CENTER</p>
+        <h1>10-Key Assessment Dashboard</h1>
+        <p class="creator-credit">Created by: Richiel Caña</p>
+        <p class="subheading">Live results from the shared Firebase project.</p>
+      </div>
+      <div class="dashboard-actions">
+        <span id="signedInAdmin" class="admin-email"></span>
+        <a class="secondary-button" href="login.html">Start 10-key test</a>
+        <a class="secondary-button" href="../typing-test/dashboard.html">Prose typing dashboard</a>
+        <button id="signOutButton" class="secondary-button" type="button">Log out</button>
+      </div>
+    </header>
+    <p id="dashboardMessage" class="message" role="status" hidden></p>
+    <section class="summary-grid" aria-label="10-key overview">
+      <article><span>Total attempts</span><strong id="totalResults">0</strong></article>
+      <article><span>Passed (135+ SPM)</span><strong id="passedResults">0</strong></article>
+      <article><span>Below 135 SPM</span><strong id="belowResults">0</strong></article>
+    </section>
+    <section class="results-card">
+      <h2>10-key results</h2>
+      <p class="subheading">Results update automatically when candidates complete the assessment.</p>
+      <div class="filter-grid">
+        <label for="searchResults">Filter by name, email or seat
+          <input id="searchResults" type="search" autocomplete="off" placeholder="Candidate, email or seat">
+        </label>
+        <label for="resultFilter">Filter by outcome
+          <select id="resultFilter">
+            <option value="">All outcomes</option>
+            <option value="passed">Passed</option>
+            <option value="below">Below 135 SPM</option>
+          </select>
+        </label>
+        <label for="dateFilter">Filter by date
+          <input id="dateFilter" type="date">
+        </label>
+        <label for="locationFilter">Filter by location
+          <select id="locationFilter"><option value="">All locations</option></select>
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table class="results-table">
+          <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Location</th><th>Seat</th><th>Date</th><th>Time</th><th>SPM</th><th>Accuracy</th><th>Outcome</th><th>Details</th></tr></thead>
+          <tbody id="resultsRows"></tbody>
+        </table>
+        <p id="emptyState" class="empty-state" hidden>No 10-key results have synced yet.</p>
+        <p id="filterEmptyState" class="empty-state" hidden>No results match these filters.</p>
+      </div>
+    </section>
+  </main>
+  <div id="resultModal" class="report-modal" hidden>
+    <section class="report-dialog" role="dialog" aria-modal="true" aria-labelledby="reportTitle" tabindex="-1">
+      <header class="report-header">
+        <div><p class="eyebrow">CANDIDATE REPORT</p><h2 id="reportTitle">10-Key Result</h2></div>
+        <button id="closeReportButton" class="secondary-button" type="button">Close</button>
+      </header>
+      <div class="report-meta">
+        <p><strong>Candidate:</strong> <span id="detailName"></span></p>
+        <p><strong>Email:</strong> <span id="detailEmail"></span></p>
+        <p><strong>Location:</strong> <span id="detailLocation"></span></p>
+        <p><strong>Seat:</strong> <span id="detailSeat"></span></p>
+        <p><strong>Date:</strong> <span id="detailDate"></span></p>
+        <p><strong>Duration:</strong> <span id="detailDuration"></span></p>
+      </div>
+      <div class="report-scores">
+        <article><span>SPM</span><strong id="detailSpm"></strong></article>
+        <article><span>Accuracy</span><strong id="detailAccuracy"></strong></article>
+        <article><span>Outcome</span><strong id="detailOutcome"></strong></article>
+      </div>
+      <section class="transcript-section">
+        <h3>Number sequence and candidate entry</h3>
+        <div class="transcript-grid">
+          <div><h4>Sequence</h4><pre id="detailPrompt"></pre></div>
+          <div><h4>Candidate entered</h4><pre id="detailResponse"></pre></div>
+        </div>
+      </section>
+      <footer class="report-footer"><button id="downloadReportButton" class="primary-button" type="button">Download result PDF</button></footer>
+    </section>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script type="module" src="admin.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10-Key Assessment</title>
+  <link rel="icon" type="image/png" href="../PDM%20Assessment/sagility-logo.png">
+  <link rel="stylesheet" href="../typing-test/style.css?v=22">
+  <link rel="stylesheet" href="app-style.css?v=1">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="main-layout">
+    <main class="container">
+      <h1>10-Key Assessment</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <p class="task-stage">10-key speed assessment</p>
+      <p class="task-instructions">Type the digits in order using a 10-key keypad if available. Copy and paste are disabled. The test is timed for up to 3 minutes.</p>
+      <div id="displayText" class="displayText" aria-hidden="true"></div>
+      <div id="typingShell" class="typing-shell">
+        <div id="typingOverlay" class="typing-overlay" aria-hidden="true"></div>
+        <textarea id="digitInput" class="typing-input" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="numeric" aria-label="Type the number sequence"></textarea>
+      </div>
+      <p class="input-help">Spaces are added between each group of five digits.</p>
+      <div class="inline-stats" aria-live="polite">
+        <div>Time: <span id="time">0s</span></div>
+        <div>SPM: <span id="spm">0</span></div>
+        <div>Accuracy: <span id="accuracy">0%</span></div>
+      </div>
+      <div class="button-group">
+        <button id="retakeButton" class="big-btn retake-key-test" type="button">Retake Test</button>
+        <button id="newApplicantButton" class="big-btn new-key-applicant" type="button">New Applicant Log-in</button>
+        <button id="downloadButton" class="big-btn download-key-result hidden" type="button">Download PDF File</button>
+      </div>
+    </main>
+
+    <aside class="right-panel">
+      <section id="resultCard" class="result-card">
+        <div id="resultTitle" class="result-title">Test Finished!</div>
+        <div class="result-line">Time: <span id="resultTime">0s</span></div>
+        <div class="result-line blue">SPM: <span id="resultSpm">0</span></div>
+        <div class="result-line blue">Accuracy: <span id="resultAccuracy">0%</span></div>
+      </section>
+      <section class="history-panel">
+        <h2>History</h2>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr><th>No.</th><th>Name</th><th>Location</th><th>Seat</th><th>Date</th><th>Time</th><th>SPM</th><th>Accuracy</th></tr>
+            </thead>
+            <tbody id="historyRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <div id="resultModal" class="result-modal ten-key-result-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1" hidden>
+    <div class="result-dialog ten-key-result-dialog">
+      <h2 id="modalTitle"></h2>
+      <div class="result-score-circle">
+        <span id="modalSpm" class="result-score">0</span>
+        <span class="result-score-label">strokes per minute</span>
+      </div>
+      <p id="modalAccuracy" class="result-final-spm">Accuracy: 0%</p>
+      <p class="result-threshold">Passing requirement: 135 SPM</p>
+      <p id="saveMessage" class="result-save-message" role="status" aria-live="polite" hidden></p>
+      <button id="resultActionButton" class="big-btn result-action" type="button"></button>
+    </div>
+  </div>
+
+  <script type="module" src="script.js?v=4"></script>
+  <script>
+    if (!localStorage.getItem('tenKeyFullName') || !localStorage.getItem('tenKeyLocation') || !localStorage.getItem('tenKeySeatNumber')) {
+      window.location.replace('login.html');
+    }
+  </script>
+</body>
+</html>

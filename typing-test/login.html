@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Test – Login</title>
+  <link rel="icon" type="image/png" href="../PDM%20Assessment/sagility-logo.png" />
+  <link rel="stylesheet" href="style.css?v=9" />
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <div class="brand-inline">
+        <img class="brand-logo" src="../PDM%20Assessment/sagility-logo.png" alt="Sagility logo">
+      </div>
+      <div class="login-badge">CANDIDATE ASSESSMENT</div>
+      <h1 class="app-title">Typing Test</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <div class="app-sub">Enter candidate details to begin the assessment</div>
+      <div class="passing-goal"><span>Passing requirement</span><strong>35 WPM</strong></div>
+      <form id="loginForm" autocomplete="off" class="login-form">
+        <div class="form-row">
+          <label for="fullName" class="form-label">Name:</label>
+          <input id="fullName" class="form-input" type="text" maxlength="120" placeholder="" required />
+        </div>
+        <div class="form-row">
+          <label for="email" class="form-label">Email:</label>
+          <input id="email" class="form-input" type="email" maxlength="254" autocomplete="email" required />
+        </div>
+        <div class="form-row">
+          <label for="location" class="form-label">Location:</label>
+          <select id="location" class="form-input" required>
+            <option value="" disabled selected>Select location</option>
+            <option value="Iloilo City">Iloilo City</option>
+            <option value="Quezon City">Quezon City</option>
+            <option value="Alabang">Alabang</option>
+            <option value="Bohol">Bohol</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="seatNumber" class="form-label">Seat number:</label>
+          <select id="seatNumber" class="form-input" required>
+            <option value="" disabled selected>Select seat number</option>
+          </select>
+        </div>
+        <button id="startTestBtn" type="button" class="primary-btn">
+          <span>Start Prose Typing Test</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+      </form>
+      <a class="typing-admin-link" href="../10-key-stroke/login.html">Go to the separate 10-key assessment</a>
+    </div>
+  </div>
+  <script>
+    const seatNumberSelect = document.getElementById('seatNumber');
+    const locationSelect = document.getElementById('location');
+    const emailInput = document.getElementById('email');
+    const locationFromPortal = new URLSearchParams(window.location.search).get('location');
+    const savedLocation = localStorage.getItem('location');
+    const savedSeatNumber = localStorage.getItem('seatNumber');
+    emailInput.value = localStorage.getItem('email') || '';
+    if ([...locationSelect.options].some(option => option.value === locationFromPortal)) {
+      locationSelect.value = locationFromPortal;
+    } else if ([...locationSelect.options].some(option => option.value === savedLocation)) {
+      locationSelect.value = savedLocation;
+    }
+    const remoteOption = document.createElement('option');
+    remoteOption.value = 'Remote';
+    remoteOption.textContent = 'Remote';
+    seatNumberSelect.appendChild(remoteOption);
+    for (let seat = 1; seat <= 30; seat += 1) {
+      const option = document.createElement('option');
+      option.value = String(seat);
+      option.textContent = `Seat ${seat}`;
+      seatNumberSelect.appendChild(option);
+    }
+    if ([...seatNumberSelect.options].some(option => option.value === savedSeatNumber)) {
+      seatNumberSelect.value = savedSeatNumber;
+    }
+
+    locationSelect.addEventListener('change', () => {
+      if (locationSelect.value) localStorage.setItem('location', locationSelect.value);
+      else localStorage.removeItem('location');
+    });
+    seatNumberSelect.addEventListener('change', () => {
+      if (seatNumberSelect.value) localStorage.setItem('seatNumber', seatNumberSelect.value);
+      else localStorage.removeItem('seatNumber');
+    });
+    if (locationSelect.value) localStorage.setItem('location', locationSelect.value);
+    if (seatNumberSelect.value) localStorage.setItem('seatNumber', seatNumberSelect.value);
+
+    document.getElementById('startTestBtn').addEventListener('click', function(){
+      const loginForm = document.getElementById('loginForm');
+      if (!loginForm.reportValidity()) return;
+      const name = document.getElementById('fullName').value.trim();
+      const email = emailInput.value.trim();
+      const location = locationSelect.value;
+      const seatNumber = document.getElementById('seatNumber').value;
+      if(!name || !email || !location || !seatNumber){ return; }
+      localStorage.setItem('fullName', name);
+      localStorage.setItem('email', email);
+      localStorage.setItem('location', location);
+      localStorage.setItem('seatNumber', seatNumber);
+      localStorage.setItem('date', new Date().toISOString().slice(0, 10));
+      window.location.href = 'app.html';
+    });
+    // allow Enter key
+    document.getElementById('loginForm').addEventListener('keydown', function(e){
+      if(e.key==='Enter'){ e.preventDefault(); document.getElementById('startTestBtn').click(); }
+    });
+  </script>
+</body>
+</html>

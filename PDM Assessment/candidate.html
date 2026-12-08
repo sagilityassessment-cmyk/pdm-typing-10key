@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Candidate Details | PDM Assessment</title>
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body data-page="candidate">
+  <main class="page-shell narrow-shell">
+    <section class="panel candidate-panel">
+      <img class="login-logo" src="sagility-logo.png" alt="Sagility">
+      <p class="eyebrow">CANDIDATE DETAILS</p>
+      <h1>Start PDM Assessment</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <p class="subheading">Enter candidate details. Use the same name and email to resume an unfinished assessment.</p>
+      <div class="passing-banner"><span>Passing score</span><strong>31 of 36 points (85%)</strong></div>
+      <form id="candidateForm" class="form-stack">
+        <label class="field">
+          <span>Candidate name</span>
+          <input name="name" type="text" maxlength="120" autocomplete="name" required>
+        </label>
+        <label class="field">
+          <span>Email address</span>
+          <input name="email" type="email" maxlength="254" autocomplete="email" required>
+        </label>
+        <label class="field">
+          <span>Location</span>
+          <select name="location" required>
+            <option value="" selected disabled>Select location</option>
+            <option value="Iloilo City">Iloilo City</option>
+            <option value="Quezon City">Quezon City</option>
+            <option value="Alabang">Alabang</option>
+            <option value="Bohol">Bohol</option>
+          </select>
+        </label>
+        <p id="candidateMessage" class="notice" role="alert" hidden></p>
+        <button class="button button-primary button-wide" type="submit">Continue to assessment</button>
+      </form>
+      <a class="candidate-admin-link" href="login.html">Administrator dashboard</a>
+    </section>
+  </main>
+  <script type="module" src="app.js?v=2"></script>
+</body>
+</html>

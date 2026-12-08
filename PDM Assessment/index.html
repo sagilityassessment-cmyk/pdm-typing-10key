@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>PDM Assessment</title>
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body data-page="results">
+  <p id="authLoading" class="auth-loading" role="status">Checking administrator sign-in...</p>
+  <p id="authMessage" class="auth-message" role="alert" hidden></p>
+  <main id="adminDashboard" class="page-shell" hidden>
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">ASSESSMENT CENTER</p>
+        <h1>PDM Assessment</h1>
+        <p class="creator-credit">Created by: Richiel Caña</p>
+        <p class="subheading">Candidate results sync across devices</p>
+      </div>
+      <div class="dashboard-actions">
+        <span id="adminEmail" class="admin-email"></span>
+        <button id="adminLogout" class="button button-secondary button-small" type="button">Log out</button>
+        <a class="button button-primary" href="candidate.html">Start an assessment</a>
+      </div>
+    </header>
+
+    <section class="summary-grid" aria-label="Assessment overview">
+      <article class="summary-card">
+        <span class="summary-label">Total attempts</span>
+        <strong id="totalAttempts">0</strong>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Passed</span>
+        <strong id="passedCount">0</strong>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Passing score</span>
+        <strong>31 / 36</strong>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Assessment results</h2>
+          <p>Results sync across devices and appear newest first.</p>
+        </div>
+      </div>
+      <p id="resultsLoading" class="results-loading" role="status">Loading shared results from Firebase...</p>
+      <p id="resultsMessage" class="notice" role="status" hidden></p>
+      <div class="results-filters" role="search" aria-label="Filter assessment results">
+        <label class="results-filter" for="candidateFilter">Filter by name or email
+          <input id="candidateFilter" type="search" autocomplete="off" placeholder="Enter candidate name or email">
+        </label>
+        <label class="results-filter" for="resultFilter">Filter by result
+          <select id="resultFilter">
+            <option value="">All results</option>
+            <option value="passed">Passed</option>
+            <option value="failed">Not passed</option>
+          </select>
+        </label>
+        <label class="results-filter" for="dateFilter">Filter by date
+          <input id="dateFilter" type="date">
+        </label>
+        <label class="results-filter" for="locationFilter">Filter by location
+          <select id="locationFilter">
+            <option value="">All locations</option>
+            <option value="Iloilo City">Iloilo City</option>
+            <option value="Quezon City">Quezon City</option>
+            <option value="Alabang">Alabang</option>
+            <option value="Bohol">Bohol</option>
+          </select>
+        </label>
+      </div>
+      <div class="table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th scope="col">Delete</th>
+              <th scope="col">#</th>
+              <th scope="col">Candidate</th>
+              <th scope="col">Email</th>
+              <th scope="col">Location</th>
+              <th scope="col">Date</th>
+              <th scope="col">Score</th>
+              <th scope="col">Result</th>
+              <th scope="col">Report</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+        <p id="emptyState" class="empty-state">No assessment results yet. Start an assessment to add the first result.</p>
+        <p id="filterEmptyState" class="empty-state" hidden>No results match these filters.</p>
+      </div>
+      <div class="bulk-actions">
+        <button id="selectAllResults" type="button">Select All</button>
+        <button id="deleteSelectedResults" class="bulk-delete" type="button" disabled>Delete</button>
+      </div>
+    </section>
+    <p class="storage-note">Results and answer reports are stored in the shared Firebase project.</p>
+  </main>
+  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="admin-auth.js"></script>
+</body>
+</html>

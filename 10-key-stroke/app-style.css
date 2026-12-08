@@ -1,0 +1,20 @@
+.input-help { margin: 8px 0 0; color: #68798d; font-size: 13px; }
+.retake-key-test { border: 1px solid #79bd89; background: #b9e8c5; color: #174b26; }
+.retake-key-test:hover { background: #a4ddb3; }
+.new-key-applicant { border: 1px solid #d8b63e; background: #ffe79a; color: #5b4700; }
+.new-key-applicant:hover { background: #ffdf73; }
+.download-key-result { border: 1px solid #ad8bd5; background: #dcc7f5; color: #45246e; }
+.download-key-result:hover { background: #ceb4ed; }
+.ten-key-result-dialog { width: min(440px, 100%); }
+.ten-key-result-dialog h2 { margin: 0 0 20px; color: #173f78; font-size: 30px; }
+.ten-key-result-modal.is-passed .ten-key-result-dialog h2 { color: #17662e; }
+.ten-key-result-modal.is-failed .ten-key-result-dialog h2 { color: #a62222; }
+.ten-key-result-dialog .result-score-circle { width: 230px; height: 230px; }
+.ten-key-result-dialog .result-score-label { max-width: 150px; }
+.ten-key-result-dialog .result-final-spm { margin-top: 14px; }
+.ten-key-result-dialog .result-action { min-width: 180px; }
+@media (max-width: 600px) {
+  .ten-key-result-dialog { padding: 24px 18px 20px; }
+  .ten-key-result-dialog h2 { font-size: 26px; }
+  .ten-key-result-dialog .result-score-circle { width: 200px; height: 200px; }
+}

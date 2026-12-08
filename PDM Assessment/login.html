@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Sign in | PDM Assessment</title>
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body class="login-page" data-page="admin-login">
+  <main class="login-shell">
+    <section class="login-card">
+      <img class="login-logo" src="sagility-logo.png" alt="Sagility">
+      <p class="eyebrow">ADMINISTRATOR PORTAL</p>
+      <h1>PDM Assessment</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <p class="login-copy">Sign in to access the assessment results dashboard.</p>
+      <form id="loginForm" class="login-form">
+        <label class="login-field">
+          <span>Email address</span>
+          <input id="loginEmail" type="email" autocomplete="username" required>
+        </label>
+        <label class="login-field">
+          <span>Password</span>
+          <input id="loginPassword" type="password" autocomplete="current-password" required>
+        </label>
+        <p id="loginMessage" class="login-message" role="status" hidden></p>
+        <button id="loginButton" class="login-submit" type="submit"><span>Log in</span><span aria-hidden="true">&#8599;</span></button>
+      </form>
+      <button id="resetPassword" class="login-reset" type="button">Reset password by email</button>
+    </section>
+  </main>
+  <script type="module" src="admin-auth.js"></script>
+</body>
+</html>

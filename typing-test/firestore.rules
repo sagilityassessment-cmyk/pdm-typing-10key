@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
+    function isAnonymousCandidate() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function validOptionalEmail() {
+      return !('email' in request.resource.data)
+        || (request.resource.data.email is string
+          && request.resource.data.email.size() > 3
+          && request.resource.data.email.size() <= 254
+          && request.resource.data.email.matches('^[^@]+@[^@]+$'));
+    }
+
+    match /typingResults/{resultId} {
+      function validCandidateDetails() {
+        return request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.location is string
+          && request.resource.data.location.size() <= 80
+          && request.resource.data.seatNumber is string
+          && (request.resource.data.seatNumber == 'Remote'
+            || request.resource.data.seatNumber.matches('^([1-9]|[12][0-9]|30)$'))
+          && request.resource.data.date is string
+          && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.finishedAt is int
+          && request.resource.data.finishedTime is string
+          && request.resource.data.finishedTime.size() <= 20
+          && request.resource.data.time is string
+          && request.resource.data.time.size() <= 20
+          && request.resource.data.score is int
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 1000
+          && request.resource.data.accuracy is int
+          && request.resource.data.accuracy >= 0
+          && request.resource.data.accuracy <= 100
+          && request.resource.data.completedAt is int
+          && validOptionalEmail();
+      }
+
+      function validProseResult() {
+        return request.resource.data.keys().hasAll([
+            'name', 'location', 'seatNumber', 'date', 'finishedAt',
+            'finishedTime', 'time', 'score', 'accuracy', 'prosePrompt',
+            'proseResponse', 'durationMs', 'completedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'name', 'location', 'seatNumber', 'date', 'finishedAt',
+            'finishedTime', 'time', 'score', 'accuracy', 'prosePrompt',
+            'proseResponse', 'durationMs', 'completedAt', 'email'
+          ])
+          && validCandidateDetails()
+          && request.resource.data.prosePrompt is string
+          && request.resource.data.prosePrompt.size() <= 5000
+          && request.resource.data.proseResponse is string
+          && request.resource.data.proseResponse.size() <= 5000
+          && request.resource.data.durationMs is int
+          && request.resource.data.durationMs >= 0
+          && request.resource.data.durationMs <= 180000;
+      }
+
+      function validLegacyCombinedResult() {
+        return request.resource.data.keys().hasAll([
+            'name', 'location', 'seatNumber', 'date', 'finishedAt',
+            'finishedTime', 'time', 'score', 'spm', 'accuracy',
+            'prosePrompt', 'proseResponse', 'numericPrompt', 'numericResponse',
+            'proseDurationMs', 'numericDurationMs', 'completedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'name', 'location', 'seatNumber', 'date', 'finishedAt',
+            'finishedTime', 'time', 'score', 'spm', 'accuracy',
+            'prosePrompt', 'proseResponse', 'numericPrompt', 'numericResponse',
+            'proseDurationMs', 'numericDurationMs', 'completedAt', 'email'
+          ])
+          && validCandidateDetails()
+          && request.resource.data.spm is int
+          && request.resource.data.spm >= 0
+          && request.resource.data.spm <= 1000
+          && request.resource.data.prosePrompt is string
+          && request.resource.data.prosePrompt.size() <= 5000
+          && request.resource.data.proseResponse is string
+          && request.resource.data.proseResponse.size() <= 5000
+          && request.resource.data.numericPrompt is string
+          && request.resource.data.numericPrompt.size() <= 5000
+          && request.resource.data.numericResponse is string
+          && request.resource.data.numericResponse.size() <= 5000
+          && request.resource.data.proseDurationMs is int
+          && request.resource.data.proseDurationMs >= 0
+          && request.resource.data.proseDurationMs <= 180000
+          && request.resource.data.numericDurationMs is int
+          && request.resource.data.numericDurationMs >= 0
+          && request.resource.data.numericDurationMs <= 180000;
+      }
+
+      allow create: if isAnonymousCandidate()
+        && (validProseResult() || validLegacyCombinedResult());
+
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /tenKeyResults/{resultId} {
+      allow create: if isAnonymousCandidate()
+        && request.resource.data.keys().hasAll([
+          'name', 'location', 'seatNumber', 'date', 'finishedAt',
+          'finishedTime', 'time', 'spm', 'accuracy', 'numericPrompt',
+          'numericResponse', 'durationMs', 'completedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'name', 'location', 'seatNumber', 'date', 'finishedAt',
+          'finishedTime', 'time', 'spm', 'accuracy', 'numericPrompt',
+          'numericResponse', 'durationMs', 'completedAt', 'email'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.location is string
+        && request.resource.data.location.size() <= 80
+        && request.resource.data.seatNumber is string
+        && (request.resource.data.seatNumber == 'Remote'
+          || request.resource.data.seatNumber.matches('^([1-9]|[12][0-9]|30)$'))
+        && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.finishedAt is int
+        && request.resource.data.finishedTime is string
+        && request.resource.data.finishedTime.size() <= 20
+        && request.resource.data.time is string
+        && request.resource.data.time.size() <= 20
+        && request.resource.data.spm is int
+        && request.resource.data.spm >= 0
+        && request.resource.data.spm <= 1000
+        && request.resource.data.accuracy is int
+        && request.resource.data.accuracy >= 0
+        && request.resource.data.accuracy <= 100
+        && request.resource.data.numericPrompt is string
+        && request.resource.data.numericPrompt.size() <= 5000
+        && request.resource.data.numericResponse is string
+        && request.resource.data.numericResponse.matches('^[0-9]*$')
+        && request.resource.data.numericResponse.size() <= 5000
+        && request.resource.data.durationMs is int
+        && request.resource.data.durationMs >= 0
+        && request.resource.data.durationMs <= 180000
+        && request.resource.data.completedAt is int
+        && validOptionalEmail();
+
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /pdmResults/{resultId} {
+      function validPdmResult() {
+        return request.resource.data.keys().hasAll([
+            'id', 'candidateUid', 'name', 'email', 'location', 'score',
+            'total', 'percentage', 'passed', 'submittedAt', 'sections'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'id', 'candidateUid', 'name', 'email', 'location', 'score',
+            'total', 'percentage', 'passed', 'submittedAt', 'sections'
+          ])
+          && request.resource.data.id is string
+          && request.resource.data.id == resultId
+          && request.resource.data.candidateUid is string
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 120
+          && request.resource.data.email is string
+          && request.resource.data.email.size() <= 254
+          && request.resource.data.location is string
+          && request.resource.data.location.size() <= 80
+          && (request.resource.data.score is int || request.resource.data.score is float)
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 36
+          && request.resource.data.total is int
+          && request.resource.data.total == 36
+          && request.resource.data.percentage is int
+          && request.resource.data.percentage >= 0
+          && request.resource.data.percentage <= 100
+          && request.resource.data.passed is bool
+          && request.resource.data.submittedAt is int
+          && request.resource.data.submittedAt >= 0
+          && request.resource.data.sections is list;
+      }
+
+      allow create: if isAdmin()
+        || (isAnonymousCandidate()
+          && request.resource.data.candidateUid == request.auth.uid
+          && validPdmResult());
+      allow read, delete: if isAdmin();
+      allow update: if isAnonymousCandidate()
+        && resource.data.candidateUid == request.auth.uid
+        && request.resource.data.candidateUid == request.auth.uid
+        && validPdmResult();
+    }
+  }
+}

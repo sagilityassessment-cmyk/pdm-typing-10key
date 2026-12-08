@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10-Key Assessment | Admin sign in</title>
+  <link rel="icon" type="image/png" href="../PDM%20Assessment/sagility-logo.png">
+  <link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+  <main class="login-page">
+    <section class="login-card">
+      <img class="brand-logo" src="../PDM%20Assessment/sagility-logo.png" alt="Sagility logo">
+      <p class="eyebrow">ADMINISTRATOR PORTAL</p>
+      <h1>10-Key Assessment</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <p class="subheading">Sign in to view 10-key assessment results.</p>
+      <form id="adminLoginForm" class="form-grid admin-form">
+        <label for="adminEmail">Email address
+          <input id="adminEmail" type="email" autocomplete="username" required>
+        </label>
+        <label for="adminPassword">Password
+          <input id="adminPassword" type="password" autocomplete="current-password" required>
+        </label>
+        <p id="loginMessage" class="message" role="status" hidden></p>
+        <button id="loginButton" class="primary-button" type="submit">Log in</button>
+      </form>
+      <button id="resetPasswordButton" class="text-button" type="button">Reset password by email</button>
+      <nav class="login-links" aria-label="Other assessment links">
+        <a href="login.html">Candidate sign in</a>
+        <a href="../typing-test/admin-login.html">Prose typing dashboard</a>
+      </nav>
+    </section>
+  </main>
+  <script type="module" src="admin.js?v=1"></script>
+</body>
+</html>

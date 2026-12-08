@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Test – App</title>
+  <link rel="icon" type="image/png" href="../PDM%20Assessment/sagility-logo.png" />
+  <link rel="stylesheet" href="style.css?v=22" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div class="main-layout">
+    <div class="container">
+      <h1>Typing Test</h1>
+      <p class="creator-credit">Created by: Richiel Caña</p>
+      <p id="taskStage" class="task-stage">Prose speed assessment</p>
+      <p id="taskInstructions" class="task-instructions">Type the passage below. The test is timed for up to 3 minutes.</p>
+      <div id="displayText" class="displayText">Customer service should be a key focus for good businesses. Research shows that customer service truly sets apart a great business from the rest. To keep customers happy, businesses should build a customer first focus and respond to their needs and wants. The value of good customer service is instant. It can quickly turn a one time customer into a lifelong customer with several upsell events. What is even more important to consider is how a good customer experience quickly spreads.</div>
+
+      <div class="typing-shell" id="typingShell">
+        <div id="typingOverlay" class="typing-overlay" aria-hidden="true"></div>
+        <textarea id="typingInput" class="typing-input" spellcheck="false"></textarea>
+      </div>
+
+      <div class="inline-stats">
+        <div>Time: <span id="time">0s</span></div>
+        <div>WPM: <span id="wpm">0</span></div>
+        <div>Accuracy: <span id="accuracy">0%</span></div>
+      </div>
+
+      <div class="button-group">
+        <button id="retakeBtn" class="big-btn" type="button">Retake Test</button>
+        <button id="newApplicantBtn" class="big-btn" type="button">New Applicant Log-in</button>
+        <button id="downloadBtn" class="big-btn hidden" type="button">Download PDF File</button>
+      </div>
+    </div>
+
+    <aside class="right-panel">
+      <div class="result-card" id="resultCard">
+        <div id="resultCardTitle" class="result-title">Test Finished!</div>
+        <div class="result-line">Time: <span id="rTime">0s</span></div>
+        <div class="result-line blue">WPM: <span id="rWpm">0</span></div>
+        <div class="result-line blue">Accuracy: <span id="rAcc">0%</span></div>
+      </div>
+
+      <div class="history-panel">
+        <h2>History</h2>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr><th>No.</th><th>Name</th><th>Location</th><th>Seat</th><th>Date</th><th>Time</th><th>WPM</th><th>Accuracy</th></tr>
+            </thead>
+            <tbody id="historyList"></tbody>
+          </table>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="resultModal" class="result-modal" role="dialog" aria-modal="true" aria-labelledby="finalResultTitle" tabindex="-1" hidden>
+    <div class="result-dialog">
+      <h2 id="finalResultTitle"></h2>
+      <div id="finalScoreCircle" class="result-score-circle">
+        <span id="finalScore" class="result-score">0</span>
+        <span class="result-score-label">words per minute</span>
+      </div>
+      <p id="resultThreshold" class="result-threshold">Passing requirement: 35 WPM</p>
+      <p id="resultSaveMessage" class="result-save-message" role="status" aria-live="polite" hidden></p>
+      <button id="resultActionBtn" class="big-btn result-action" type="button"></button>
+    </div>
+  </div>
+
+  <script type="module" src="script.js?v=18"></script>
+  <script>
+    // Guard: if no login info, redirect to login
+    (function(){
+      const name = localStorage.getItem('fullName');
+      const seatNumber = localStorage.getItem('seatNumber');
+      if(!name || !seatNumber || !localStorage.getItem('location')){ window.location.replace('login.html'); }
+    })();
+  </script>
+</body>
+</html>
