@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body data-page="assessment">
   <main class="page-shell assessment-shell">
@@ -19,9 +19,12 @@
           <p class="creator-credit">Created by: Richiel Caña</p>
           <p class="subheading">Please read the comprehension passages carefully and type your answers manually. Pasting answers is disabled.</p>
         </div>
-        <div class="candidate-chip"><span id="candidateName"></span><a href="candidate.html">Change</a><button id="logoutButton" type="button">Log out</button></div>
+        <div class="assessment-header-tools">
+          <div class="timer-group"><span>Time left</span><time id="assessmentTimer" class="timer-display" role="timer" aria-label="Time remaining">35:00</time></div>
+          <div class="candidate-chip"><span id="candidateName"></span><a href="candidate.html">Change</a><button id="logoutButton" type="button">Log out</button></div>
+        </div>
       </header>
-      <div class="assessment-notice"><strong>36 points total</strong><span>Passing score: 31 points (85%). Dates should use MM/DD/YYYY unless the question requests otherwise.</span><span class="timer-group"><span>Time left</span><time id="assessmentTimer" class="timer-display" role="timer" aria-label="Time remaining">35:00</time></span></div>
+      <div class="assessment-notice"><strong>36 points total</strong><span>Passing score: 31 points (85%). Dates should use MM/DD/YYYY unless the question requests otherwise.</span></div>
     </div>
     <form id="assessmentForm">
       <section class="question-section">
@@ -161,6 +164,6 @@
     </form>
     <footer class="storage-note">Local prototype: submitted results are stored in this browser only.</footer>
   </main>
-  <script type="module" src="app.js?v=2"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

@@ -68,7 +68,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q7a: [['03 01 2016'], ['03 01'], ['march 1 2016'], ['march 1'], ['1st march 2016'], ['1st march']],
     q7b: [
       ['not see', 'thursday', 'saturday', 'alternate sunday'],
-      ['not available', 'thursday', 'saturday', 'alternate sunday']
+      ['not available', 'thursday', 'saturday', 'alternate sunday'],
+      ['no schedule on thursday', 'saturdays', 'prior appointment', 'alternate sundays']
     ],
     q8a: [['08 15 2000'], ['august 15 2000']],
     q8bStartDate: [['07 01 1996'], ['july 1 1996']],
@@ -205,6 +206,36 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const normalized = normalize(value);
     const options = answers[answerId];
     return Boolean(normalized && options && options.some(requiredTerms => requiredTerms.every(term => normalized.includes(normalize(term)))));
+  }
+
+  function getQ7bScoreCorrection(result) {
+    if (!Array.isArray(result.sections)) return null;
+    let correctedAnswer = false;
+    const targetPrompt = 'one of the new patients wants to get treatment on thursday';
+    const sections = result.sections.map(section => {
+      if (!section || !Array.isArray(section.questions)) return section;
+      return {
+        ...section,
+        questions: section.questions.map(item => {
+          if (!item || item.correct !== false
+            || !normalize(item.prompt).includes(targetPrompt)
+            || !isCorrect('q7b', item.answer)) return item;
+          correctedAnswer = true;
+          return { ...item, correct: true };
+        })
+      };
+    });
+
+    const score = Number(result.score);
+    const total = Number(result.total);
+    if (!correctedAnswer || !Number.isFinite(score) || !Number.isFinite(total) || total <= 0) return null;
+    const correctedScore = Math.min(total, score + 1);
+    return {
+      score: correctedScore,
+      percentage: Math.round(correctedScore / total * 100),
+      passed: correctedScore >= PASSING_SCORE,
+      sections
+    };
   }
 
   function formatDate(value) {
@@ -370,9 +401,44 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     emptyState.hidden = true;
     let results = [];
     let migrationFailed = false;
+    let regradingQ7b = false;
+    let regradeFailed = false;
     const selectedResults = new Set();
     let visibleResults = [];
     let visibleCheckboxes = [];
+
+    async function regradeSavedQ7bAnswers(documents) {
+      const entries = documents.map(document => ({ id: document.id, data: document.data() }));
+      if (regradingQ7b) return entries;
+      const corrections = entries
+        .map(entry => ({ ...entry, correction: getQ7bScoreCorrection(entry.data) }))
+        .filter(entry => entry.correction);
+      if (corrections.length === 0) return entries;
+
+      regradingQ7b = true;
+      try {
+        for (let start = 0; start < corrections.length; start += 450) {
+          const batch = writeBatch(adminDb);
+          corrections.slice(start, start + 450).forEach(({ id, correction }) => {
+            batch.update(doc(adminDb, 'pdmResults', id), correction);
+          });
+          await batch.commit();
+        }
+        regradeFailed = false;
+        const correctionsById = new Map(corrections.map(({ id, correction }) => [id, correction]));
+        return entries.map(entry => {
+          const correction = correctionsById.get(entry.id);
+          return correction ? { ...entry, data: { ...entry.data, ...correction } } : entry;
+        });
+      } catch (error) {
+        regradeFailed = true;
+        console.error('Unable to regrade saved PDM question 7b answers:', error);
+        showMessage(message, 'Could not regrade saved results. Publish the updated Firestore rules, then refresh the results dashboard.');
+        return entries;
+      } finally {
+        regradingQ7b = false;
+      }
+    }
 
     function updateSummary() {
       document.getElementById('totalAttempts').textContent = String(results.length);
@@ -510,14 +576,15 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       showMessage(message, 'Some previous results from this browser could not be synced. Check your connection and Firestore rules.');
     }
 
-    onSnapshot(collection(adminDb, 'pdmResults'), snapshot => {
-      results = snapshot.docs
-        .map(document => normalizePdmResult(document.data(), document.id))
+    onSnapshot(collection(adminDb, 'pdmResults'), async snapshot => {
+      const resultEntries = await regradeSavedQ7bAnswers(snapshot.docs);
+      results = resultEntries
+        .map(entry => normalizePdmResult(entry.data, entry.id))
         .sort((a, b) => b.submittedAt - a.submittedAt);
       updateSummary();
       renderResults();
       loading.hidden = true;
-      if (!migrationFailed) message.hidden = true;
+      if (!migrationFailed && !regradeFailed) message.hidden = true;
     }, error => {
       console.error('Unable to load PDM assessment results from Firebase:', error);
       loading.hidden = true;
