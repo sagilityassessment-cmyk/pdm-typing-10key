@@ -4,7 +4,7 @@ import { candidateAuth, candidateDb } from './firebase-config.js';
 import { downloadBrandedReport } from '../pdf-report.js';
 
 const PASSING_SPM = 135;
-const MAX_DURATION_MS = 3 * 60 * 1000;
+const MAX_DURATION_MS = 60 * 1000;
 const displayTextEl = document.getElementById('displayText');
 const typingShell = document.getElementById('typingShell');
 const typingOverlay = document.getElementById('typingOverlay');
