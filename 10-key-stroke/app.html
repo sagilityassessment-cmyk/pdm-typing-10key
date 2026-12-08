@@ -16,7 +16,7 @@
         <div class="ten-key-page-heading">
           <h1>Strokes Per Minute</h1>
           <p class="creator-credit">Created by: Richiel Caña</p>
-          <p class="task-instructions">A new number sequence is randomized for each new test, retake, or refresh. Type digits in order; paste is disabled (3-minute limit).</p>
+          <p class="task-instructions">Easy round: a new random sequence of digits is generated for each test or retake. Type digits in order; only correct digits count toward SPM, and incorrect digits lower your score. Paste is disabled (3-minute limit).</p>
         </div>
         <img class="ten-key-page-logo" src="../PDM%20Assessment/sagility-logo.png" alt="Sagility">
       </header>
@@ -25,7 +25,7 @@
         <div id="typingOverlay" class="typing-overlay" aria-hidden="true"></div>
         <textarea id="digitInput" class="typing-input" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="numeric" aria-label="Type the number sequence"></textarea>
       </div>
-      <p class="input-help">Spaces are added between each group of five digits.</p>
+      <p class="input-help">Spaces are added between each group of four digits.</p>
       <div class="inline-stats" aria-live="polite">
         <div>Time: <span id="time">0s</span></div>
         <div>SPM: <span id="spm">0</span></div>
@@ -80,7 +80,7 @@
     </div>
   </div>
 
-  <script type="module" src="script.js?v=8"></script>
+  <script type="module" src="script.js?v=13"></script>
   <script>
     if (!localStorage.getItem('tenKeyFullName') || !localStorage.getItem('tenKeyLocation') || !localStorage.getItem('tenKeySeatNumber')) {
       window.location.replace('login.html');

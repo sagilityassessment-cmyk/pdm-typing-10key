@@ -5,7 +5,6 @@ import { downloadBrandedReport } from '../pdf-report.js';
 
 const PASSING_SPM = 135;
 const MAX_DURATION_MS = 3 * 60 * 1000;
-const PROMPT_STORAGE_KEY = 'tenKeyLastPrompt';
 const displayTextEl = document.getElementById('displayText');
 const typingShell = document.getElementById('typingShell');
 const typingOverlay = document.getElementById('typingOverlay');
@@ -26,7 +25,6 @@ const saveMessage = document.getElementById('saveMessage');
 let targetDigits = '';
 let prompt = '';
 let wordBounds = [];
-let lastTargetDigits = '';
 let startTime = 0;
 let timer = null;
 let completed = false;
@@ -35,31 +33,16 @@ let candidateAuthPromise;
 let latestResult = null;
 
 function generateTargetDigits() {
-  return Array.from({ length: 160 }, () => {
+  return Array.from({ length: 200 }, () => {
     const firstDigit = String(Math.floor(Math.random() * 9) + 1);
-    const remainingDigits = Array.from({ length: 4 }, () => String(Math.floor(Math.random() * 10))).join('');
+    const remainingDigits = Array.from({ length: 3 }, () => String(Math.floor(Math.random() * 10))).join('');
     return firstDigit + remainingDigits;
   }).join('');
 }
 
 function chooseNewSequence() {
-  let previousDigits = lastTargetDigits;
-  if (!previousDigits) {
-    try {
-      previousDigits = sessionStorage.getItem(PROMPT_STORAGE_KEY) || '';
-    } catch (error) {
-      console.error('Unable to read the previous 10-key sequence:', error);
-    }
-  }
   targetDigits = generateTargetDigits();
-  while (targetDigits === previousDigits) targetDigits = generateTargetDigits();
-  lastTargetDigits = targetDigits;
   prompt = formatDigitGroups(targetDigits);
-  try {
-    sessionStorage.setItem(PROMPT_STORAGE_KEY, targetDigits);
-  } catch (error) {
-    console.error('Unable to save the current 10-key sequence:', error);
-  }
   displayTextEl.textContent = prompt;
   wordBounds = getWordBoundaries(prompt);
 }
@@ -83,7 +66,7 @@ document.addEventListener('keydown', event => {
 });
 
 function formatDigitGroups(value) {
-  return String(value || '').replace(/\D/g, '').replace(/(\d{5})(?=\d)/g, '$1 ');
+  return String(value || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 
 function typedDigits() {
@@ -108,12 +91,18 @@ function getCorrectCount(value) {
   return correct;
 }
 
+function getSpm(correctDigitCount, elapsedMs) {
+  const minutes = elapsedMs / 60000;
+  return elapsedMs >= 1000 && minutes > 0
+    ? Math.min(1000, Math.round(correctDigitCount / minutes))
+    : 0;
+}
+
 function calculateStats() {
   const value = typedDigits();
   const correct = getCorrectCount(value);
   const elapsed = getElapsedMs();
-  const minutes = elapsed / 60000;
-  const spm = elapsed >= 1000 && minutes > 0 ? Math.min(1000, Math.round(correct / minutes)) : 0;
+  const spm = getSpm(correct, elapsed);
   const accuracy = value.length ? Math.round((correct / value.length) * 100) : 0;
   timeEl.textContent = formatDuration(elapsed);
   spmEl.textContent = String(spm);
@@ -303,7 +292,6 @@ function finishTest() {
   typingShell.classList.add('locked');
   const response = typedDigits();
   const durationMs = getElapsedMs();
-  const minutes = durationMs / 60000;
   const result = {
     name: localStorage.getItem('tenKeyFullName') || '',
     email: localStorage.getItem('tenKeyEmail') || '',
@@ -312,9 +300,7 @@ function finishTest() {
     date: localStorage.getItem('tenKeyDate') || '',
     finishedAt: Date.now(),
     time: formatDuration(durationMs),
-    spm: durationMs >= 1000 && minutes > 0
-      ? Math.min(1000, Math.round(getCorrectCount(response) / minutes))
-      : 0,
+    spm: getSpm(getCorrectCount(response), durationMs),
     accuracy: response.length ? Math.round((getCorrectCount(response) / response.length) * 100) : 0,
     prompt,
     response,

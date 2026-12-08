@@ -108,7 +108,7 @@ if (page !== 'ten-key-dashboard') {
   }
 
   function formatDigits(value) {
-    return String(value || '').replace(/\D/g, '').replace(/(\d{5})(?=\d)/g, '$1 ');
+    return String(value || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ');
   }
 
   function updateSummary() {

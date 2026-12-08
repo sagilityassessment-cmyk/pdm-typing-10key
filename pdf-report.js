@@ -117,23 +117,23 @@ export async function downloadBrandedReport({
     setFillColor(COLORS.pale);
     setDrawColor(COLORS.border);
     pdf.setLineWidth(0.35);
-    pdf.roundedRect(MARGIN, cursorY, contentWidth, 69, 2, 2, 'FD');
+    pdf.roundedRect(MARGIN, cursorY, contentWidth, 60, 2, 2, 'FD');
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(7);
     setTextColor(COLORS.muted);
-    pdf.text('CANDIDATE', MARGIN + 6, cursorY + 9);
+    pdf.text('CANDIDATE', MARGIN + 6, cursorY + 8);
     pdf.setFontSize(11);
     setTextColor(COLORS.text);
-    pdf.text(pdf.splitTextToSize(String(candidate.name || 'Not recorded'), contentWidth - 12).slice(0, 2), MARGIN + 6, cursorY + 15);
+    pdf.text(pdf.splitTextToSize(String(candidate.name || 'Not recorded'), contentWidth - 12).slice(0, 2), MARGIN + 6, cursorY + 13);
 
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(6.5);
     setTextColor(COLORS.muted);
-    pdf.text('EMAIL', MARGIN + 6, cursorY + 31);
+    pdf.text('EMAIL', MARGIN + 6, cursorY + 22);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8);
     setTextColor(COLORS.text);
-    pdf.text(pdf.splitTextToSize(String(candidate.email || 'Not recorded'), contentWidth - 12).slice(0, 3), MARGIN + 6, cursorY + 38);
+    pdf.text(pdf.splitTextToSize(String(candidate.email || 'Not recorded'), contentWidth - 12).slice(0, 3), MARGIN + 6, cursorY + 27);
 
     const fields = [
       ['LOCATION', candidate.location],
@@ -148,14 +148,14 @@ export async function downloadBrandedReport({
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(6.5);
       setTextColor(COLORS.muted);
-      pdf.text(label, x, cursorY + 52);
+      pdf.text(label, x, cursorY + 43);
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(8);
       setTextColor(COLORS.text);
       const lines = pdf.splitTextToSize(String(value || 'Not recorded'), fieldWidth).slice(0, 2);
-      pdf.text(lines, x, cursorY + 58);
+      pdf.text(lines, x, cursorY + 49);
     });
-    cursorY += 77;
+    cursorY += 68;
   }
 
   function drawMetrics() {
