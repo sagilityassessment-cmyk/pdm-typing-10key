@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
 <body data-page="assessment">
   <main class="page-shell assessment-shell">
@@ -93,24 +93,33 @@
               <li>User will take the Dates found in Column C and this will be populated as the Last Credentialing Date</li>
               <li>User will manually calculate the Next Credentialing Date as 2 years 6 months from the Date in Column C.</li>
             </ul>
-            <strong>Please fill below table according to the rules stated above</strong>
           </div>
         </div>
-        <div class="table-wrap">
-          <table class="answer-table">
-            <thead><tr><th>A</th><th>B<br>MM/DD/YY</th><th>C<br>MM/DD/YY</th><th>D<br>MM/DD/YY</th><th>Initial Credentialing Date<br>MM/DD/YY</th><th>Last Credentialing Date<br>MM/DD/YY</th><th>Next Credentialing Date<br>MM/DD/YY</th></tr></thead>
-            <tbody>
-              <tr><th>Initial</th><td>05/20/10</td><td>05/20/10</td><td>05/20/13</td><td><input data-answer="q5r1initial" aria-label="Row 1 initial credentialing date" placeholder="MM/DD/YY" required></td><td class="blank-answer"> </td><td><input data-answer="q5r1next" aria-label="Row 1 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
-              <tr><th>Initial</th><td>08/19/10</td><td>05/20/10</td><td>08/23/13</td><td><input data-answer="q5r2initial" aria-label="Row 2 initial credentialing date" placeholder="MM/DD/YY" required></td><td class="blank-answer"> </td><td><input data-answer="q5r2next" aria-label="Row 2 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
-              <tr><th>Reappointment</th><td>04/01/95</td><td>05/20/10</td><td>05/20/13</td><td class="blank-answer"> </td><td><input data-answer="q5r3last" aria-label="Row 3 last credentialing date" placeholder="MM/DD/YY" required></td><td><input data-answer="q5r3next" aria-label="Row 3 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
-              <tr><th>Reappointment</th><td>08/01/95</td><td>08/23/10</td><td>08/23/13</td><td class="blank-answer"> </td><td><input data-answer="q5r4last" aria-label="Row 4 last credentialing date" placeholder="MM/DD/YY" required></td><td><input data-answer="q5r4next" aria-label="Row 4 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
-            </tbody>
-          </table>
+        <div class="credentialing-table-panel">
+          <strong class="credentialing-table-instruction">Please fill below table according to the rules stated above</strong>
+          <div class="table-wrap">
+            <table class="answer-table">
+              <thead><tr><th>A</th><th>B<br>MM/DD/YY</th><th>C<br>MM/DD/YY</th><th>D<br>MM/DD/YY</th><th>Initial Credentialing Date<br>MM/DD/YY</th><th>Last Credentialing Date<br>MM/DD/YY</th><th>Next Credentialing Date<br>MM/DD/YY</th></tr></thead>
+              <tbody>
+                <tr><th>Initial</th><td>05/20/10</td><td>05/20/10</td><td>05/20/13</td><td><input data-answer="q5r1initial" aria-label="Row 1 initial credentialing date" placeholder="MM/DD/YY" required></td><td class="blank-answer"> </td><td><input data-answer="q5r1next" aria-label="Row 1 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
+                <tr><th>Initial</th><td>08/19/10</td><td>05/20/10</td><td>08/23/13</td><td><input data-answer="q5r2initial" aria-label="Row 2 initial credentialing date" placeholder="MM/DD/YY" required></td><td class="blank-answer"> </td><td><input data-answer="q5r2next" aria-label="Row 2 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
+                <tr><th>Reappointment</th><td>04/01/95</td><td>05/20/10</td><td>05/20/13</td><td class="blank-answer"> </td><td><input data-answer="q5r3last" aria-label="Row 3 last credentialing date" placeholder="MM/DD/YY" required></td><td><input data-answer="q5r3next" aria-label="Row 3 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
+                <tr><th>Reappointment</th><td>08/01/95</td><td>08/23/10</td><td>08/23/13</td><td class="blank-answer"> </td><td><input data-answer="q5r4last" aria-label="Row 4 last credentialing date" placeholder="MM/DD/YY" required></td><td><input data-answer="q5r4next" aria-label="Row 4 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
-      <section class="question-section">
-        <div class="section-title"><span>06</span><div><h2>Rules:</h2><p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY<br><br><strong>Scenario:</strong><br>6) Request received from Doctor Dr. Abdul Sammy states term the Current address 123 Main st Ave Ste 1, New York, NY, 10004 Ph. # number 9962510620 and add new address 234 cross St Ave Ste 1, Newyork, NY, 10004. Effective from 01st April 2017.</p></div><b>2 Marks</b></div>
+      <section class="question-section scenario-section">
+        <div class="section-title"><span>06</span><b>2 Marks</b></div>
+        <div class="scenario-context">
+          <h2>Rules:</h2>
+          <p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY<br><br><strong>Scenario:</strong></p>
+          <div class="education-scenarios">
+            <p>6) Request received from Doctor Dr. Abdul Sammy states term the Current address 123 Main st Ave Ste 1, New York, NY, 10004 Ph. # number 9962510620 and add new address 234 cross St Ave Ste 1, Newyork, NY, 10004. Effective from 01st April 2017.</p>
+          </div>
+        </div>
         <div class="question-grid single-column">
           <div class="question">
             <span><b>a)</b> What is the term date for the old address and effective date for the new address?</span>
@@ -171,6 +180,6 @@
     </form>
     <footer class="storage-note">Local prototype: submitted results are stored in this browser only.</footer>
   </main>
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=14"></script>
 </body>
 </html>

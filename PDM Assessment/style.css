@@ -153,11 +153,16 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
 .question-section > .question-grid, .question-section > .question { grid-column: 2; grid-row: 2; }
 .credentialing-section > .credentialing-context { grid-column: 1; grid-row: 2; position: sticky; top: 55px; align-self: start; }
 .credentialing-context h2 { margin: 0 0 16px; }
-.credentialing-section > .table-wrap { grid-column: 2; grid-row: 2; }
+.credentialing-section > .credentialing-table-panel { grid-column: 2; grid-row: 2; min-width: 0; }
+.credentialing-table-instruction { display: block; margin: 0 0 12px; color: #40566d; line-height: 1.55; }
 .education-section > .education-context { grid-column: 1; grid-row: 2; position: sticky; top: 55px; align-self: start; }
 .education-context h2 { margin: 0 0 12px; }
 .education-context > p { margin: 9px 0 16px; color: #53677d; font-size: 17px; line-height: 1.65; }
 .education-section > .question-grid { grid-column: 2; grid-row: 2; }
+.scenario-section > .scenario-context { grid-column: 1; grid-row: 2; position: sticky; top: 55px; align-self: start; }
+.scenario-context h2 { margin: 0 0 12px; }
+.scenario-context > p { margin: 9px 0 16px; color: #53677d; font-size: 17px; line-height: 1.65; }
+.scenario-section > .question-grid { grid-column: 2; grid-row: 2; }
 .rule-list { margin: 0 0 18px; color: #40566d; font-size: 16px; line-height: 1.65; }
 .rule-list ul { display: grid; gap: 7px; margin: 9px 0 16px; padding-left: 26px; }
 .education-scenarios { margin: 0 0 18px; padding: 14px 17px; border-left: 3px solid #d5e3ec; color: #40566d; font-size: 17px; line-height: 1.65; }
@@ -234,10 +239,12 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
   .section-title > div { margin-left: 0; }
   .section-title > b { justify-self: start; }
   .question-section > .question-grid, .question-section > .question,
-  .credentialing-section > .credentialing-context, .credentialing-section > .table-wrap,
-  .education-section > .education-context, .education-section > .question-grid { grid-column: auto; grid-row: auto; }
+  .credentialing-section > .credentialing-context, .credentialing-section > .credentialing-table-panel,
+  .education-section > .education-context, .education-section > .question-grid,
+  .scenario-section > .scenario-context, .scenario-section > .question-grid { grid-column: auto; grid-row: auto; }
   .credentialing-section > .credentialing-context { position: static; }
   .education-section > .education-context { position: static; }
+  .scenario-section > .scenario-context { position: static; }
 }
 
 @media (max-width: 720px) {
