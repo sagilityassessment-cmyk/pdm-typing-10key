@@ -166,6 +166,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         ? result.passed
         : normalizedScore >= PASSING_SCORE,
       submittedAt: Number.isFinite(Number(result && result.submittedAt)) ? Number(result.submittedAt) : 0,
+      durationMs: result && result.durationMs !== undefined && result.durationMs !== null
+        && Number.isFinite(Number(result.durationMs))
+        ? Math.max(0, Number(result.durationMs))
+        : null,
       sections: Array.isArray(result && result.sections) ? result.sections : []
     };
   }
@@ -289,6 +293,24 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
 
   function formatDate(value) {
     return new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function formatDateTime(value) {
+    return new Date(value).toLocaleString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+  }
+
+  function formatDuration(value) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'Not recorded';
+    const totalSeconds = Math.floor(Math.max(0, Number(value)) / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes} min ${seconds} sec`;
   }
 
   function dateFilterValue(value) {
@@ -565,7 +587,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           <p><strong>Candidate:</strong> ${escapeHtml(result.name)}</p>
           <p><strong>Email:</strong> ${escapeHtml(result.email || 'Not recorded')}</p>
           <p><strong>Location:</strong> ${escapeHtml(result.location)}</p>
-          <p><strong>Submitted:</strong> ${escapeHtml(formatDate(result.submittedAt))}</p>
+          <p><strong>Time finished:</strong> ${escapeHtml(formatDateTime(result.submittedAt))}</p>
+          <p><strong>Time spent:</strong> ${escapeHtml(formatDuration(result.durationMs))} (35 min limit)</p>
           <p><strong>Score:</strong> ${escapeHtml(result.score)} / ${TOTAL_POINTS} (${escapeHtml(result.percentage)}%)</p>
           <p><strong>Result:</strong> ${result.passed ? 'Passed' : 'Not passed'}</p>
         </div>
@@ -715,7 +738,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           result.name,
           result.email || 'Not recorded',
           result.location,
-          formatDate(result.submittedAt),
+          formatDateTime(result.submittedAt),
+          formatDuration(result.durationMs),
           `${result.score} / ${TOTAL_POINTS} (${result.percentage}%)`
         ].forEach(value => {
           const cell = document.createElement('td');
@@ -1091,6 +1115,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           percentage,
           passed: score >= PASSING_SCORE,
           submittedAt: Date.now(),
+          durationMs: Math.min(
+            ASSESSMENT_DURATION_MS,
+            Math.max(0, ASSESSMENT_DURATION_MS - Math.max(0, deadline - Date.now()))
+          ),
           sections
         };
       }
