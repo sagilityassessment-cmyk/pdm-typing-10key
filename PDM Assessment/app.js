@@ -441,8 +441,23 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         footer: lines[lines.length - 1]
       };
     };
+    const getLegacySectionSeven = section => {
+      const context = String(section.context || '').trim();
+      if (!context || /Scenario:/i.test(context)) return section;
+      const sharedRules = String(result.sections[5] && result.sections[5].context || '')
+        .split(/\n\s*Scenario:/i)[0]
+        .trim();
+      if (!sharedRules) return section;
+      return {
+        ...section,
+        title: section.title || 'Rules:',
+        context: `${sharedRules}\n\nScenario:`,
+        scenarios: [context]
+      };
+    };
     const sectionsHtml = hasAnswers
-      ? result.sections.map((section, sectionIndex) => {
+      ? result.sections.map((savedSection, sectionIndex) => {
+        const section = sectionIndex === 6 ? getLegacySectionSeven(savedSection) : savedSection;
         const tables = Array.isArray(section.tables) && section.tables.length
           ? section.tables
           : getLegacyCredentialingTable(section);

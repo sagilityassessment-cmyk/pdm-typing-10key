@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body data-page="assessment">
   <main class="page-shell assessment-shell">
@@ -130,8 +130,15 @@
         </div>
       </section>
 
-      <section class="question-section">
-        <div class="section-title"><span>07</span><div><h2></h2><p>Request is received from provider Dr. Cathy Anderson to term present address 100 Main St Ave Ste 201, New York, NY, 10001 effective 31st Dec 2015, provider will accept new patients only on Saturdays and with prior appointment on alternate Sundays. Correspondence from the doctor was received on 1st March 2016</p></div><b>2 Marks</b></div>
+      <section class="question-section scenario-section">
+        <div class="section-title"><span>07</span><b>2 Marks</b></div>
+        <div class="scenario-context">
+          <h2>Rules:</h2>
+          <p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY<br><br><strong>Scenario:</strong></p>
+          <div class="education-scenarios">
+            <p>Request is received from provider Dr. Cathy Anderson to term present address 100 Main St Ave Ste 201, New York, NY, 10001 effective 31st Dec 2015, provider will accept new patients only on Saturdays and with prior appointment on alternate Sundays. Correspondence from the doctor was received on 1st March 2016.</p>
+          </div>
+        </div>
         <div class="question-grid single-column">
           <label class="question"><span><b>a)</b> What is the address term date for Dr. Anderson?</span><input data-answer="q7a" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
           <label class="question"><span><b>b)</b> One of the new patients wants to get treatment on Thursday. What would be the response from the provider office?</span><input data-answer="q7b" type="text" autocomplete="off" required></label>
@@ -180,6 +187,6 @@
     </form>
     <footer class="storage-note">Local prototype: submitted results are stored in this browser only.</footer>
   </main>
-  <script type="module" src="app.js?v=14"></script>
+  <script type="module" src="app.js?v=15"></script>
 </body>
 </html>
