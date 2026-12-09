@@ -996,9 +996,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         }, 0);
         const percentage = Math.round(score / TOTAL_POINTS * 100);
         const sections = [...document.querySelectorAll('.question-section')].map(section => {
-          const context = [
-            section.querySelector('.section-title p')
-          ].filter(Boolean).map(element => element.innerText.trim()).join('\n\n');
+          const contextElement = section.querySelector('.education-context > p, .section-title p');
+          const context = contextElement ? contextElement.innerText.trim() : '';
           const scenarios = [...section.querySelectorAll('.education-scenarios > p')]
             .map(paragraph => paragraph.innerText.trim());
           const ruleList = section.querySelector('.rule-list');
@@ -1024,7 +1023,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             ))
           }));
           return {
-            title: section.querySelector('.section-title h2').textContent.trim(),
+            title: section.querySelector('.credentialing-context h2, .education-context h2')?.textContent.trim()
+              || section.querySelector('.section-title h2')?.textContent.trim()
+              || '',
             number: section.querySelector('.section-title > span')?.innerText.trim() || '',
             marks: section.querySelector('.section-title > b')?.innerText.trim() || '',
             context,
