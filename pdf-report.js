@@ -114,26 +114,36 @@ export async function downloadBrandedReport({
   }
 
   function drawCandidateCard() {
+    const cardX = MARGIN;
+    const cardInnerX = MARGIN + 6;
+    const cardInnerWidth = contentWidth - 12;
+    const nameWidth = cardInnerWidth * 0.36;
+    const emailGap = 8;
+    const emailX = cardInnerX + nameWidth + emailGap;
+    const emailWidth = cardInnerWidth - nameWidth - emailGap;
+
     setFillColor(COLORS.pale);
     setDrawColor(COLORS.border);
     pdf.setLineWidth(0.35);
-    pdf.roundedRect(MARGIN, cursorY, contentWidth, 60, 2, 2, 'FD');
+    pdf.roundedRect(cardX, cursorY, contentWidth, 52, 2, 2, 'FD');
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(7);
     setTextColor(COLORS.muted);
-    pdf.text('CANDIDATE', MARGIN + 6, cursorY + 8);
+    pdf.text('CANDIDATE', cardInnerX, cursorY + 8);
+    pdf.text('EMAIL', emailX, cursorY + 8);
+
     pdf.setFontSize(11);
     setTextColor(COLORS.text);
-    pdf.text(pdf.splitTextToSize(String(candidate.name || 'Not recorded'), contentWidth - 12).slice(0, 2), MARGIN + 6, cursorY + 13);
+    pdf.text(pdf.splitTextToSize(String(candidate.name || 'Not recorded'), nameWidth).slice(0, 2), cardInnerX, cursorY + 14);
 
-    pdf.setFont('helvetica', 'bold');
-    pdf.setFontSize(6.5);
-    setTextColor(COLORS.muted);
-    pdf.text('EMAIL', MARGIN + 6, cursorY + 22);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8);
     setTextColor(COLORS.text);
-    pdf.text(pdf.splitTextToSize(String(candidate.email || 'Not recorded'), contentWidth - 12).slice(0, 3), MARGIN + 6, cursorY + 27);
+    pdf.text(pdf.splitTextToSize(String(candidate.email || 'Not recorded'), emailWidth).slice(0, 3), emailX, cursorY + 14);
+
+    setDrawColor(COLORS.border);
+    pdf.setLineWidth(0.25);
+    pdf.line(emailX - emailGap / 2, cursorY + 7, emailX - emailGap / 2, cursorY + 26);
 
     const fields = [
       ['LOCATION', candidate.location],
@@ -148,14 +158,14 @@ export async function downloadBrandedReport({
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(6.5);
       setTextColor(COLORS.muted);
-      pdf.text(label, x, cursorY + 43);
+      pdf.text(label, x, cursorY + 33);
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(8);
       setTextColor(COLORS.text);
       const lines = pdf.splitTextToSize(String(value || 'Not recorded'), fieldWidth).slice(0, 2);
-      pdf.text(lines, x, cursorY + 49);
+      pdf.text(lines, x, cursorY + 39);
     });
-    cursorY += 68;
+    cursorY += 60;
   }
 
   function drawMetrics() {

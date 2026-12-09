@@ -90,6 +90,51 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     ]
   };
 
+  const correctAnswers = {
+    q1a: '123rd Jackson Blvd, Jersey City, NJ 07220',
+    q1b: '748-784-1245',
+    q1c: '123rd Jackson Blvd, Jersey City, NJ 07220',
+    q1d: 'Dr. S.V. Kumar',
+    q1e: 'Dr. S.V. Kumar',
+    q1f: 'Dr. S.V. Kumar',
+    q2aBuyer: 'Dr. Baldwin',
+    q2aDate: 'January 2, 2017',
+    q2b: '208-522-8061',
+    q2c: 'Zimbi Dental',
+    q2d: '1400 E. 17th Street, Idaho Falls, Idaho 83404 (Zimbi Dental)',
+    q2e: 'Zimbi Dental',
+    q3: 'True',
+    q4aAddress: '425 South Avalon Park Blvd, Suite 500, Orlando, FL 32828',
+    q4aTaxId: '820885757',
+    q4bAddress: '6415 South Chickasaw Trail, Orlando, FL 32829',
+    q4bTaxId: '270080079',
+    q4c: 'The doctors split their practices and partnership.',
+    q4d: '05/01/2017',
+    q5r1initial: '05/20/10',
+    q5r1next: '11/20/12',
+    q5r2initial: '08/19/10',
+    q5r2next: '02/19/13',
+    q5r3last: '05/20/10',
+    q5r3next: '11/20/12',
+    q5r4last: '08/23/10',
+    q5r4next: '02/23/13',
+    q6aTermDate: '03/31/2017',
+    q6aEffectiveDate: '04/01/2017',
+    q6b: 'No phone number is provided.',
+    q7a: '03/01/2016',
+    q7b: 'No Thursday appointments; new patients are seen Saturdays and alternate Sundays by prior appointment.',
+    q8a: '08/15/2000',
+    q8bStartDate: '07/01/1996',
+    q8bEndDate: '08/15/2000',
+    q8c: '01/01/2016',
+    q8dStartDate: '09/01/2010',
+    q8dEndDate: '09/12/2014',
+    q8e: 'Hindi, Urdu, and English (with an interpreter on site).',
+    q8f: '2002',
+    q8g: '06/15/2006',
+    q8h: 'No address; Dr. Panattil sees patients ages 0-5, not age 8.'
+  };
+
   function readResults() {
     const raw = localStorage.getItem(RESULTS_KEY);
     if (!raw) return [];
@@ -264,19 +309,118 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const hasUngradedAnswers = hasAnswers && result.sections.some(section =>
       section.questions.some(item => typeof item.correct !== 'boolean')
     );
+    const renderAnswerMark = correct => `
+      <svg class="answer-mark ${correct ? 'answer-mark-correct' : 'answer-mark-incorrect'}" viewBox="0 0 24 24" role="img" aria-label="${correct ? 'Correct' : 'Incorrect'}">
+        <title>${correct ? 'Correct' : 'Incorrect'}</title>
+        <path d="${correct ? 'M4 12.5l5 5L20 6.5' : 'M5 5l14 14M19 5L5 19'}"></path>
+      </svg>`;
+    const renderCorrectAnswer = (item, fallbackAnswerId) => {
+      if (item.correct !== false) return '';
+      const correctAnswer = item.correctAnswer || correctAnswers[fallbackAnswerId];
+      return correctAnswer
+        ? `<p class="correct-answer"><strong>Correct Answer:</strong> ${escapeHtml(correctAnswer)}</p>`
+        : '';
+    };
+    // Older reports kept answers in form order but did not save their answer IDs.
+    const legacyAnswerIdsBySection = [
+      ['q1a', 'q1b', 'q1c', 'q1d', 'q1e', 'q1f'],
+      ['q2aBuyer', 'q2aDate', 'q2b', 'q2c', 'q2d', 'q2e'],
+      ['q3'],
+      ['q4aAddress', 'q4aTaxId', 'q4bAddress', 'q4bTaxId', 'q4c', 'q4d'],
+      ['q5r1initial', 'q5r1next', 'q5r2initial', 'q5r2next', 'q5r3last', 'q5r3next', 'q5r4last', 'q5r4next'],
+      ['q6aTermDate', 'q6aEffectiveDate', 'q6b'],
+      ['q7a', 'q7b'],
+      ['q8a', 'q8bStartDate', 'q8bEndDate', 'q8c', 'q8dStartDate', 'q8dEndDate', 'q8e', 'q8f', 'q8g', 'q8h']
+    ];
+    const addThirtyMonths = value => {
+      const match = String(value || '').match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
+      if (!match) return '';
+      const month = Number(match[1]) + 30;
+      const year = 2000 + Number(match[3]) + Math.floor((month - 1) / 12);
+      return `${String((month - 1) % 12 + 1).padStart(2, '0')}/${match[2]}/${String(year).slice(-2)}`;
+    };
+    const getLegacyCredentialingTable = section => {
+      const rows = new Map();
+      section.questions.forEach(item => {
+        const promptParts = String(item.prompt || '').split(';').map(part => part.trim());
+        const activity = promptParts[0] && promptParts[0].match(/^A:\s*(.*)$/i);
+        const columnB = promptParts[1] && promptParts[1].match(/^B.*?:\s*(.*)$/i);
+        const columnC = promptParts[2] && promptParts[2].match(/^C.*?:\s*(.*)$/i);
+        const answerColumn = String(item.prompt || '').match(/\b(Initial|Last|Next)\s+Credentialing\s+Date/i);
+        if (!activity || !columnB || !columnC || !answerColumn) return;
+
+        const key = JSON.stringify([activity[1], columnB[1], columnC[1]]);
+        if (!rows.has(key)) {
+          rows.set(key, {
+            activity: activity[1],
+            columnB: columnB[1],
+            columnC: columnC[1],
+            initial: '',
+            last: '',
+            next: ''
+          });
+        }
+        const row = rows.get(key);
+        const answerKey = answerColumn[1].toLowerCase();
+        const isInitial = row.activity.toLowerCase() === 'initial';
+        const sourceDate = isInitial ? row.columnB : row.columnC;
+        const expectedAnswer = answerKey === 'initial' && isInitial
+          ? row.columnB
+          : answerKey === 'last' && !isInitial
+            ? row.columnC
+            : answerKey === 'next'
+              ? addThirtyMonths(sourceDate)
+              : '';
+        row[answerKey] = { text: item.answer, correct: item.correct, correctAnswer: expectedAnswer };
+      });
+
+      if (rows.size === 0) return [];
+      return [{
+        headers: ['A', 'B (MM/DD/YY)', 'C (MM/DD/YY)', 'D (MM/DD/YY)', 'Initial Credentialing Date (MM/DD/YY)', 'Last Credentialing Date (MM/DD/YY)', 'Next Credentialing Date (MM/DD/YY)'],
+        rows: [...rows.values()].map(row => [
+          { text: row.activity },
+          { text: row.columnB },
+          { text: row.columnC },
+          { text: 'Not recorded' },
+          typeof row.initial === 'object' ? row.initial : { text: row.initial },
+          typeof row.last === 'object' ? row.last : { text: row.last },
+          typeof row.next === 'object' ? row.next : { text: row.next }
+        ])
+      }];
+    };
+    const renderTable = table => `
+      <div class="report-table-wrap">
+        <table class="report-answer-table">
+          <thead><tr>${table.headers.map(header => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead>
+          <tbody>${table.rows.map(row => `
+            <tr>${row.map(cell => {
+              const value = cell && typeof cell === 'object' ? cell : { text: cell };
+              return `<td>${escapeHtml(value.text)}${typeof value.correct === 'boolean' ? renderAnswerMark(value.correct) : ''}${renderCorrectAnswer(value)}</td>`;
+            }).join('')}</tr>
+          `).join('')}</tbody>
+        </table>
+      </div>`;
     const sectionsHtml = hasAnswers
-      ? result.sections.map(section => `
+      ? result.sections.map((section, sectionIndex) => {
+        const tables = Array.isArray(section.tables) && section.tables.length
+          ? section.tables
+          : getLegacyCredentialingTable(section);
+        const content = tables.length
+          ? tables.map(renderTable).join('')
+          : section.questions.map((item, itemIndex) => `
+            <article class="question-answer">
+              <h3>${escapeHtml(item.prompt)}${typeof item.correct === 'boolean' ? renderAnswerMark(item.correct) : ''}</h3>
+              <p>${escapeHtml(item.answer)}</p>
+              ${renderCorrectAnswer(item, legacyAnswerIdsBySection[sectionIndex] && legacyAnswerIdsBySection[sectionIndex][itemIndex])}
+            </article>
+          `).join('');
+        return `
           <section class="report-section">
             <h2>${escapeHtml(section.title)}</h2>
             <p class="context">${escapeHtml(section.context)}</p>
-            ${section.questions.map(item => `
-              <article class="question-answer">
-                <h3>${escapeHtml(item.prompt)}${typeof item.correct === 'boolean' ? `<svg class="answer-mark ${item.correct ? 'answer-mark-correct' : 'answer-mark-incorrect'}" viewBox="0 0 24 24" role="img" aria-label="${item.correct ? 'Correct' : 'Incorrect'}"><title>${item.correct ? 'Correct' : 'Incorrect'}</title><path d="${item.correct ? 'M4 12.5l5 5L20 6.5' : 'M5 5l14 14M19 5L5 19'}"></path></svg>` : ''}</h3>
-                <p>${escapeHtml(item.answer)}</p>
-              </article>
-            `).join('')}
-          </section>
-        `).join('')
+            ${content}
+          </section>`;
+      }).join('')
       : '<p class="notice">Answers were not saved for this older attempt, so only its result details are available.</p>';
     const gradingNotice = hasUngradedAnswers
       ? '<p class="notice">Answer-level checkmarks are unavailable for this older attempt. New submissions include them.</p>'
@@ -308,10 +452,18 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           .context { margin-bottom: 16px; color: #53677d; }
           .question-answer { margin: 12px 0; padding: 12px 14px; border: 1px solid #e1e8ef; border-radius: 7px; break-inside: avoid; }
           .question-answer p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+          .correct-answer { margin: 7px 0 0 !important; color: #a63b2c; font-size: 14px; }
+          .report-table-wrap { width: 100%; overflow-x: auto; }
+          .report-answer-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+          .report-answer-table th, .report-answer-table td { padding: 7px 5px; border: 1px solid #dce5ed; text-align: center; overflow-wrap: anywhere; }
+          .report-answer-table th { background: #edf4f8; color: #445b70; }
+          .report-answer-table tbody tr { break-inside: avoid; }
+          .report-answer-table .correct-answer { font-size: 9px; text-align: left; }
           .answer-mark { float: right; width: 22px; height: 22px; margin-left: 12px; overflow: visible; }
           .answer-mark path { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
           .answer-mark-correct path { stroke: #207346; }
           .answer-mark-incorrect path { stroke: #b42318; }
+          .report-answer-table .answer-mark { display: inline-block; float: none; width: 15px; height: 15px; margin: 0 0 0 3px; vertical-align: middle; }
           .notice { padding: 12px; background: #fff5e5; color: #72521c; }
           @media print {
             * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -796,12 +948,32 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             section.querySelector('.rule-list'),
             section.querySelector('.education-scenarios')
           ].filter(Boolean).map(element => element.innerText.trim()).join('\n\n');
+          const tables = [...section.querySelectorAll('.answer-table')].map(table => ({
+            headers: [...table.querySelectorAll('thead th')].map(header => header.innerText.trim()),
+            rows: [...table.tBodies].flatMap(body => [...body.rows].map(row =>
+              [...row.cells].map(cell => {
+                const field = cell.querySelector('[data-answer]');
+                return field
+                    ? {
+                      text: field.value.trim(),
+                      correct: isCorrect(field.dataset.answer, field.value),
+                      correctAnswer: correctAnswers[field.dataset.answer]
+                    }
+                  : { text: cell.innerText.trim() };
+              })
+            ))
+          }));
           return {
             title: section.querySelector('.section-title h2').textContent.trim(),
             context,
+            tables,
             questions: [...section.querySelectorAll('[data-answer]')].map(field => {
               const answer = field.value.trim();
-              const gradedAnswer = { answer, correct: isCorrect(field.dataset.answer, answer) };
+              const gradedAnswer = {
+                answer,
+                correct: isCorrect(field.dataset.answer, answer),
+                correctAnswer: correctAnswers[field.dataset.answer]
+              };
               const label = field.closest('label');
               const labelText = label && label.querySelector('span');
               if (labelText) return { ...gradedAnswer, prompt: labelText.textContent.trim() };

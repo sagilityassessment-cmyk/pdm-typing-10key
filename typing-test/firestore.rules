@@ -148,7 +148,7 @@ service cloud.firestore {
         && request.resource.data.numericResponse.size() <= 5000
         && request.resource.data.durationMs is int
         && request.resource.data.durationMs >= 0
-        && request.resource.data.durationMs <= 180000
+        && request.resource.data.durationMs <= 60000
         && request.resource.data.completedAt is int
         && validOptionalEmail();
 
@@ -196,10 +196,24 @@ service cloud.firestore {
           && request.resource.data.candidateUid == request.auth.uid
           && validPdmResult());
       allow read, delete: if isAdmin();
-      allow update: if isAnonymousCandidate()
-        && resource.data.candidateUid == request.auth.uid
-        && request.resource.data.candidateUid == request.auth.uid
-        && validPdmResult();
+      allow update: if (
+          isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'score', 'percentage', 'passed', 'sections'
+          ])
+          && (request.resource.data.score is int || request.resource.data.score is float)
+          && request.resource.data.score >= 0
+          && request.resource.data.score <= 36
+          && request.resource.data.percentage is int
+          && request.resource.data.percentage >= 0
+          && request.resource.data.percentage <= 100
+          && request.resource.data.passed is bool
+          && request.resource.data.sections is list
+        )
+        || (isAnonymousCandidate()
+          && resource.data.candidateUid == request.auth.uid
+          && request.resource.data.candidateUid == request.auth.uid
+          && validPdmResult());
     }
   }
 }
