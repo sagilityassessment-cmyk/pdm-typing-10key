@@ -175,7 +175,32 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
   }
 
   function pdmResultDocument(result, candidateUid) {
-    return { ...normalizePdmResult(result), candidateUid };
+    const normalized = normalizePdmResult(result);
+    const document = {
+      ...normalized,
+      sections: normalized.sections.map(section => {
+        if (!section || !Array.isArray(section.tables)) return section;
+        return {
+          ...section,
+          tables: section.tables.map(table => {
+            if (!table || !Array.isArray(table.rows)) return table;
+            return {
+              ...table,
+              rows: table.rows.map(row => ({
+                cells: Array.isArray(row)
+                  ? row
+                  : row && Array.isArray(row.cells)
+                    ? row.cells
+                    : []
+              }))
+            };
+          })
+        };
+      }),
+      candidateUid
+    };
+    if (normalized.durationMs === null) delete document.durationMs;
+    return document;
   }
 
   async function getPdmCandidateUser() {
@@ -420,12 +445,15 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       <div class="report-table-wrap">
         <table class="report-answer-table">
           <thead><tr>${table.headers.map(header => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead>
-          <tbody>${table.rows.map(row => `
-            <tr>${row.map(cell => {
+          <tbody>${table.rows.map(row => {
+            const cells = Array.isArray(row) ? row : row && Array.isArray(row.cells) ? row.cells : [];
+            return `
+            <tr>${cells.map(cell => {
               const value = cell && typeof cell === 'object' ? cell : { text: cell };
               return `<td>${escapeHtml(value.text)}${typeof value.correct === 'boolean' ? renderAnswerMark(value.correct) : ''}${renderCorrectAnswer(value)}</td>`;
             }).join('')}</tr>
-          `).join('')}</tbody>
+          `;
+          }).join('')}</tbody>
         </table>
       </div>`;
     const renderContext = section => {
@@ -945,6 +973,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const savedProgress = progressStore.find(progress => progress && progress.identity === identity);
     let remainingMs = ASSESSMENT_DURATION_MS;
     let savedAnswers = {};
+    let awayCount = Number.isInteger(savedProgress && savedProgress.awayCount)
+      ? Math.max(0, savedProgress.awayCount)
+      : Number.isInteger(savedProgress && savedProgress.tabSwitchCount)
+        ? Math.max(0, savedProgress.tabSwitchCount)
+        : 0;
     if (savedProgress) {
       const savedRemaining = Number(savedProgress.remainingMs);
       if (Number.isFinite(savedRemaining) && savedRemaining >= 0) remainingMs = savedRemaining;
@@ -969,6 +1002,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     let pendingResult = null;
     let timerInterval;
     let progressSaveWarningShown = false;
+    let awayWarningPending = false;
+    let awayFromAssessment = false;
+    let showingAwayWarning = false;
+    let forcedSubmission = false;
+    let leavingAssessment = false;
 
     function persistProgress(remaining = Math.max(0, deadline - Date.now())) {
       if (submitted) return true;
@@ -976,7 +1014,12 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       fields.forEach(field => {
         answersSnapshot[field.dataset.answer] = field.value;
       });
-      const progress = { identity, remainingMs: Math.max(0, remaining), answers: answersSnapshot };
+      const progress = {
+        identity,
+        remainingMs: Math.max(0, remaining),
+        answers: answersSnapshot,
+        awayCount
+      };
       const progressIndex = progressStore.findIndex(item => item && item.identity === identity);
       if (progressIndex === -1) progressStore.push(progress);
       else progressStore[progressIndex] = progress;
@@ -1000,6 +1043,40 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       field.addEventListener('change', () => persistProgress());
     });
     window.addEventListener('pagehide', () => persistProgress());
+    function recordAssessmentAway() {
+      if (submitted || saving || leavingAssessment || forcedSubmission || showingAwayWarning || awayFromAssessment) return;
+      awayFromAssessment = true;
+      awayCount = Math.min(awayCount + 1, 5);
+      persistProgress();
+      if (awayCount >= 5) {
+        awayWarningPending = false;
+        forcedSubmission = true;
+        submitAssessment(false, true);
+      } else {
+        awayWarningPending = true;
+      }
+    }
+
+    function handleAssessmentReturn() {
+      awayFromAssessment = false;
+      if (!awayWarningPending) return;
+      awayWarningPending = false;
+      showingAwayWarning = true;
+      window.alert(`Warning ${awayCount} of 4: Stay on the assessment page. Do not switch to another tab, window, or app while the timer is running. The assessment will automatically submit after 5 times away.`);
+      showingAwayWarning = false;
+    }
+
+    window.addEventListener('blur', recordAssessmentAway);
+    window.addEventListener('focus', handleAssessmentReturn);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') recordAssessmentAway();
+      else handleAssessmentReturn();
+    });
+    document.querySelector('.candidate-chip a').addEventListener('click', event => {
+      if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+        leavingAssessment = true;
+      }
+    });
     document.getElementById('logoutButton').addEventListener('click', () => {
       if (!persistProgress()) return;
       try {
@@ -1009,16 +1086,18 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         showMessage(message, 'You could not be logged out because browser storage is unavailable. Please try again.');
         return;
       }
+      leavingAssessment = true;
       window.location.href = 'candidate.html';
     });
 
-    async function submitAssessment(expired = false) {
+    async function submitAssessment(expired = false, force = false) {
       if (submitted) return;
       if (saving) {
         if (expired) timeExpired = true;
         return;
       }
-      if (!expired && !fields.every(field => field.value.trim())) {
+      if (force) forcedSubmission = true;
+      if (!expired && !forcedSubmission && !fields.every(field => field.value.trim())) {
         showMessage(message, 'Please answer every question before submitting.');
         const firstEmpty = fields.find(field => !field.value.trim());
         if (firstEmpty) firstEmpty.focus();
@@ -1032,6 +1111,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         timer.classList.add('timer-expired');
         submitButton.disabled = true;
         showMessage(message, 'Time is up. Your answers are being submitted.');
+      } else if (forcedSubmission) {
+        fields.forEach(field => { field.disabled = true; });
+        submitButton.disabled = true;
+        showMessage(message, 'You switched away from the assessment too many times. Your answers are being submitted.');
       }
       if (!pendingResult) {
         const score = fields.reduce((total, field) => {
@@ -1182,10 +1265,15 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
 
     form.addEventListener('submit', event => {
       event.preventDefault();
-      submitAssessment(timeExpired);
+      submitAssessment(timeExpired, forcedSubmission);
     });
     timerInterval = window.setInterval(updateTimer, 1000);
-    updateTimer();
+    if (awayCount >= 5) {
+      forcedSubmission = true;
+      submitAssessment(false, true);
+    } else {
+      updateTimer();
+    }
   }
 
   const page = document.body.dataset.page;
