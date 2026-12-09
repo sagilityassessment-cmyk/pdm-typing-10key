@@ -77,7 +77,6 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q8c: [['01 01 2016'], ['january 1 2016']],
     q8dStartDate: [['09 01 2010'], ['september 1 2010']],
     q8dEndDate: [['09 12 2014'], ['september 12 2014']],
-    q8e: [['hindi', 'urdu']],
     q8f: [['2002']],
     q8g: [['06 15 2006'], ['june 15 2006']],
     q8h: [
@@ -88,6 +87,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       ['0 to 5'],
       ['cannot', '8 year']
     ]
+  };
+  const exactAnswerVariants = {
+    q8e: ['hindu urdu', 'hindi urdu', 'hindu and urdo']
   };
 
   const correctAnswers = {
@@ -129,7 +131,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q8c: '01/01/2016',
     q8dStartDate: '09/01/2010',
     q8dEndDate: '09/12/2014',
-    q8e: 'Hindi, Urdu, and English (with an interpreter on site).',
+    q8e: 'Hindu and Urdu',
     q8f: '2002',
     q8g: '06/15/2006',
     q8h: 'No address; Dr. Panattil sees patients ages 0-5, not age 8.'
@@ -249,6 +251,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
 
   function isCorrect(answerId, value) {
     const normalized = normalize(value);
+    const exactVariants = exactAnswerVariants[answerId];
+    if (exactVariants) return exactVariants.includes(normalized);
     const options = answers[answerId];
     return Boolean(normalized && options && options.some(requiredTerms => requiredTerms.every(term => normalized.includes(normalize(term)))));
   }
@@ -316,7 +320,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       </svg>`;
     const renderCorrectAnswer = (item, fallbackAnswerId) => {
       if (item.correct !== false) return '';
-      const correctAnswer = item.correctAnswer || correctAnswers[fallbackAnswerId];
+      const correctAnswer = fallbackAnswerId === 'q8e'
+        ? correctAnswers.q8e
+        : item.correctAnswer || correctAnswers[fallbackAnswerId];
       return correctAnswer
         ? `<p class="correct-answer"><strong>Correct Answer:</strong> ${escapeHtml(correctAnswer)}</p>`
         : '';
@@ -400,6 +406,38 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           `).join('')}</tbody>
         </table>
       </div>`;
+    const renderContext = section => {
+      let context = String(section.context || '');
+      let scenarios = Array.isArray(section.scenarios) ? section.scenarios : [];
+      const rules = getReportRules(section);
+      if (rules && !Array.isArray(section.rules)) context = '';
+      if (!Array.isArray(section.scenarios)) {
+        const scenarioStart = context.search(/(?:^|\n)A\)\s/);
+        if (scenarioStart >= 0) {
+          const start = context.indexOf('A)', scenarioStart);
+          scenarios = context.slice(start).split(/\n\s*(?=[A-Z]\)\s)/).filter(Boolean);
+          context = context.slice(0, scenarioStart).trim();
+        }
+      }
+      const formattedContext = escapeHtml(context).replace(/Scenario:/g, '<strong>Scenario:</strong>');
+      const scenarioHtml = scenarios.length
+        ? `<div class="report-context-scenarios">${scenarios.map(scenario => `<p>${escapeHtml(scenario)}</p>`).join('')}</div>`
+        : '';
+      const rulesHtml = rules
+        ? `<div class="report-rule-list"><strong>${escapeHtml(rules.heading || 'Rules:')}</strong><ul>${rules.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>${rules.footer ? `<strong>${escapeHtml(rules.footer)}</strong>` : ''}</div>`
+        : '';
+      return `${context ? `<p class="context">${formattedContext}</p>` : ''}${rulesHtml}${scenarioHtml}`;
+    };
+    const getReportRules = section => {
+      if (section.rules && Array.isArray(section.rules.items)) return section.rules;
+      const lines = String(section.context || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      if (!/^5\)/.test(String(section.title || '')) || !/^Rules:?$/i.test(lines[0] || '') || lines.length < 3) return null;
+      return {
+        heading: lines[0],
+        items: lines.slice(1, -1),
+        footer: lines[lines.length - 1]
+      };
+    };
     const sectionsHtml = hasAnswers
       ? result.sections.map((section, sectionIndex) => {
         const tables = Array.isArray(section.tables) && section.tables.length
@@ -414,10 +452,16 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
               ${renderCorrectAnswer(item, legacyAnswerIdsBySection[sectionIndex] && legacyAnswerIdsBySection[sectionIndex][itemIndex])}
             </article>
           `).join('');
+        const sectionNumber = section.number || String(sectionIndex + 1).padStart(2, '0');
+        const sectionTitle = String(section.title || '').replace(/^\s*\d+\)\s*/, '');
         return `
           <section class="report-section">
-            <h2>${escapeHtml(section.title)}</h2>
-            <p class="context">${escapeHtml(section.context)}</p>
+            <div class="report-section-heading">
+              <span class="report-section-number">${escapeHtml(sectionNumber)}</span>
+              <h2>${escapeHtml(sectionTitle)}</h2>
+              ${section.marks ? `<b class="report-section-marks">${escapeHtml(section.marks)}</b>` : ''}
+            </div>
+            ${renderContext(section)}
             ${content}
           </section>`;
       }).join('')
@@ -447,9 +491,18 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           .report-eyebrow { margin: 0 0 4px; color: #197c77; font-size: 11px; font-weight: bold; letter-spacing: 1.4px; }
           .creator-credit { margin: 4px 0 0; color: #18395d; font: 700 16px/1.3 Arial, sans-serif; text-align: left; }
           .summary { margin: 20px 0 28px; padding: 16px; border: 1px solid #dce5ed; border-radius: 8px; background: #f7fafc; }
-          .summary p, .context { margin: 5px 0; }
+          .summary p { margin: 5px 0; }
           .report-section { margin: 24px 0; padding-top: 16px; border-top: 2px solid #dce5ed; }
-          .context { margin-bottom: 16px; color: #53677d; }
+          .report-section-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+          .report-section-number { display: grid; flex: 0 0 36px; width: 36px; height: 36px; place-items: center; border-radius: 10px; background: #e8f2f8; color: #1767a8; font-weight: 800; }
+          .report-section-heading h2 { flex: 1 1 auto; min-width: 0; margin: 4px 0 0; }
+          .report-section-marks { padding: 6px 10px; border-radius: 99px; background: #f0f5f8; color: #4c6176; font-size: 14px; white-space: nowrap; }
+          .context { margin: 5px 0 16px; color: #53677d; white-space: pre-line; }
+          .report-rule-list { margin: 0 0 18px; color: #40566d; line-height: 1.65; }
+          .report-rule-list ul { display: grid; gap: 7px; margin: 9px 0 16px; padding-left: 26px; }
+          .report-context-scenarios { margin: 0 0 18px; padding: 8px 0 8px 16px; border-left: 3px solid #d5e3ec; color: #40566d; line-height: 1.65; }
+          .report-context-scenarios p { margin: 0 0 13px; }
+          .report-context-scenarios p:last-child { margin-bottom: 0; }
           .question-answer { margin: 12px 0; padding: 12px 14px; border: 1px solid #e1e8ef; border-radius: 7px; break-inside: avoid; }
           .question-answer p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
           .correct-answer { margin: 7px 0 0 !important; color: #a63b2c; font-size: 14px; }
@@ -944,10 +997,17 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         const percentage = Math.round(score / TOTAL_POINTS * 100);
         const sections = [...document.querySelectorAll('.question-section')].map(section => {
           const context = [
-            section.querySelector('.section-title p'),
-            section.querySelector('.rule-list'),
-            section.querySelector('.education-scenarios')
+            section.querySelector('.section-title p')
           ].filter(Boolean).map(element => element.innerText.trim()).join('\n\n');
+          const scenarios = [...section.querySelectorAll('.education-scenarios > p')]
+            .map(paragraph => paragraph.innerText.trim());
+          const ruleList = section.querySelector('.rule-list');
+          const ruleLabels = ruleList ? [...ruleList.querySelectorAll('strong')] : [];
+          const rules = ruleList ? {
+            heading: ruleLabels[0] ? ruleLabels[0].innerText.trim() : 'Rules:',
+            items: [...ruleList.querySelectorAll('li')].map(item => item.innerText.trim()),
+            footer: ruleLabels.length > 1 ? ruleLabels[ruleLabels.length - 1].innerText.trim() : ''
+          } : null;
           const tables = [...section.querySelectorAll('.answer-table')].map(table => ({
             headers: [...table.querySelectorAll('thead th')].map(header => header.innerText.trim()),
             rows: [...table.tBodies].flatMap(body => [...body.rows].map(row =>
@@ -965,7 +1025,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           }));
           return {
             title: section.querySelector('.section-title h2').textContent.trim(),
+            number: section.querySelector('.section-title > span')?.innerText.trim() || '',
+            marks: section.querySelector('.section-title > b')?.innerText.trim() || '',
             context,
+            rules,
+            scenarios,
             tables,
             questions: [...section.querySelectorAll('[data-answer]')].map(field => {
               const answer = field.value.trim();
