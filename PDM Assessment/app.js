@@ -49,7 +49,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       ['6415', 'south chickasaw trail', 'orlando', '32829'],
       ['6415', 'south chickasaw trl', 'orlando', '32829'],
       ['6415', 's chickasaw trail', 'orlando', '32829'],
-      ['6415', 's chickasaw trl', 'orlando', '32829']
+      ['6415', 's chickasaw trl', 'orlando', '32829'],
+      ['6415 south chickshaw trail', 'orlando', 'florida', '32829']
     ],
     q4bTaxId: [['270080079']],
     q4c: [['split', 'practice', 'partnership'], ['split', 'practices', 'partnership']],
@@ -69,7 +70,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q7b: [
       ['not see', 'thursday', 'saturday', 'alternate sunday'],
       ['not available', 'thursday', 'saturday', 'alternate sunday'],
-      ['no schedule on thursday', 'saturdays', 'prior appointment', 'alternate sundays']
+      ['no schedule on thursday', 'saturdays', 'prior appointment', 'alternate sundays'],
+      ['new patients', 'only accepted', 'alternate sunday']
     ],
     q8a: [['08 15 2000'], ['august 15 2000']],
     q8bStartDate: [['07 01 1996'], ['july 1 1996']],
@@ -103,7 +105,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q2aDate: 'January 2, 2017',
     q2b: '208-522-8061',
     q2c: 'Zimbi Dental',
-    q2d: '1400 E. 17th Street, Idaho Falls, Idaho 83404 (Zimbi Dental)',
+    q2d: 'Zimbi Dental',
     q2e: 'Zimbi Dental',
     q3: 'True',
     q4aAddress: '425 South Avalon Park Blvd, Suite 500, Orlando, FL 32828',
@@ -286,28 +288,30 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     return Boolean(normalized && options && options.some(requiredTerms => requiredTerms.every(term => normalized.includes(normalize(term)))));
   }
 
-  function getQ7bScoreCorrection(result) {
+  function getSavedAnswerCorrections(result) {
     if (!Array.isArray(result.sections)) return null;
-    let correctedAnswer = false;
-    const targetPrompt = 'one of the new patients wants to get treatment on thursday';
-    const sections = result.sections.map(section => {
+    let scoreIncrease = 0;
+    const sections = result.sections.map((section, sectionIndex) => {
       if (!section || !Array.isArray(section.questions)) return section;
       return {
         ...section,
-        questions: section.questions.map(item => {
-          if (!item || item.correct !== false
-            || !normalize(item.prompt).includes(targetPrompt)
-            || !isCorrect('q7b', item.answer)) return item;
-          correctedAnswer = true;
-          return { ...item, correct: true };
+        questions: section.questions.map((item, itemIndex) => {
+          if (!item || item.correct !== false) return item;
+          const answerId = item.answerId
+            || (sectionIndex === 3 && itemIndex === 2 ? 'q4bAddress' : '')
+            || (sectionIndex === 6 && itemIndex === 1 ? 'q7b' : '');
+          if (answerId !== 'q4bAddress' && answerId !== 'q7b') return item;
+          if (!isCorrect(answerId, item.answer)) return item;
+          scoreIncrease += answerId === 'q4bAddress' ? 0.5 : 1;
+          return { ...item, correct: true, correctAnswer: correctAnswers[answerId] };
         })
       };
     });
 
     const score = Number(result.score);
     const total = Number(result.total);
-    if (!correctedAnswer || !Number.isFinite(score) || !Number.isFinite(total) || total <= 0) return null;
-    const correctedScore = Math.min(total, score + 1);
+    if (!scoreIncrease || !Number.isFinite(score) || !Number.isFinite(total) || total <= 0) return null;
+    const correctedScore = Math.min(total, score + scoreIncrease);
     return {
       score: correctedScore,
       percentage: Math.round(correctedScore / total * 100),
@@ -367,9 +371,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       </svg>`;
     const renderCorrectAnswer = (item, fallbackAnswerId) => {
       if (item.correct !== false) return '';
-      const correctAnswer = fallbackAnswerId === 'q8e'
-        ? correctAnswers.q8e
-        : item.correctAnswer || correctAnswers[fallbackAnswerId];
+      const answerId = item.answerId || fallbackAnswerId;
+      const correctAnswer = answerId === 'q8e' || answerId === 'q2d'
+        ? correctAnswers[answerId]
+        : item.correctAnswer || correctAnswers[answerId];
       return correctAnswer
         ? `<p class="correct-answer"><strong>Correct Answer:</strong> ${escapeHtml(correctAnswer)}</p>`
         : '';
@@ -677,21 +682,21 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     emptyState.hidden = true;
     let results = [];
     let migrationFailed = false;
-    let regradingQ7b = false;
+    let regradingSavedAnswers = false;
     let regradeFailed = false;
     const selectedResults = new Set();
     let visibleResults = [];
     let visibleCheckboxes = [];
 
-    async function regradeSavedQ7bAnswers(documents) {
+    async function regradeSavedAnswers(documents) {
       const entries = documents.map(document => ({ id: document.id, data: document.data() }));
-      if (regradingQ7b) return entries;
+      if (regradingSavedAnswers) return entries;
       const corrections = entries
-        .map(entry => ({ ...entry, correction: getQ7bScoreCorrection(entry.data) }))
+        .map(entry => ({ ...entry, correction: getSavedAnswerCorrections(entry.data) }))
         .filter(entry => entry.correction);
       if (corrections.length === 0) return entries;
 
-      regradingQ7b = true;
+      regradingSavedAnswers = true;
       try {
         for (let start = 0; start < corrections.length; start += 450) {
           const batch = writeBatch(adminDb);
@@ -708,11 +713,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         });
       } catch (error) {
         regradeFailed = true;
-        console.error('Unable to regrade saved PDM question 7b answers:', error);
+        console.error('Unable to regrade saved PDM answers:', error);
         showMessage(message, 'Could not regrade saved results. Publish the updated Firestore rules, then refresh the results dashboard.');
         return entries;
       } finally {
-        regradingQ7b = false;
+        regradingSavedAnswers = false;
       }
     }
 
@@ -854,7 +859,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     }
 
     onSnapshot(collection(adminDb, 'pdmResults'), async snapshot => {
-      const resultEntries = await regradeSavedQ7bAnswers(snapshot.docs);
+      const resultEntries = await regradeSavedAnswers(snapshot.docs);
       results = resultEntries
         .map(entry => normalizePdmResult(entry.data, entry.id))
         .sort((a, b) => b.submittedAt - a.submittedAt);
@@ -995,6 +1000,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const form = document.getElementById('assessmentForm');
     const timer = document.getElementById('assessmentTimer');
     const submitButton = form.querySelector('button[type="submit"]');
+    const assessmentShell = document.querySelector('.assessment-shell');
+    const awayWarningDialog = document.getElementById('assessmentAwayDialog');
+    const awayWarningCount = document.getElementById('assessmentAwayCount');
+    const awayWarningContinue = document.getElementById('assessmentAwayContinue');
     const deadline = Date.now() + remainingMs;
     let timeExpired = false;
     let submitted = false;
@@ -1005,6 +1014,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     let awayWarningPending = false;
     let awayFromAssessment = false;
     let showingAwayWarning = false;
+    let awayWarningReturnFocus = null;
     let forcedSubmission = false;
     let leavingAssessment = false;
 
@@ -1043,6 +1053,32 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       field.addEventListener('change', () => persistProgress());
     });
     window.addEventListener('pagehide', () => persistProgress());
+    function closeAwayWarningDialog(restoreFocus = true) {
+      if (awayWarningDialog.hidden) return;
+      const returnFocus = awayWarningReturnFocus;
+      awayWarningDialog.hidden = true;
+      assessmentShell.inert = false;
+      showingAwayWarning = false;
+      awayWarningReturnFocus = null;
+      if (!restoreFocus) return;
+      const focusTarget = returnFocus && returnFocus !== document.body && !returnFocus.disabled
+        ? returnFocus
+        : fields.find(field => !field.disabled);
+      if (focusTarget) focusTarget.focus();
+    }
+
+    awayWarningContinue.addEventListener('click', () => closeAwayWarningDialog());
+    awayWarningDialog.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        awayWarningContinue.focus();
+      }
+    });
+
     function recordAssessmentAway() {
       if (submitted || saving || leavingAssessment || forcedSubmission || showingAwayWarning || awayFromAssessment) return;
       awayFromAssessment = true;
@@ -1062,8 +1098,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       if (!awayWarningPending) return;
       awayWarningPending = false;
       showingAwayWarning = true;
-      window.alert(`Warning ${awayCount} of 4: Stay on the assessment page. Do not switch to another tab, window, or app while the timer is running. The assessment will automatically submit after 5 times away.`);
-      showingAwayWarning = false;
+      awayWarningReturnFocus = document.activeElement;
+      awayWarningCount.textContent = `Warning ${awayCount} of 4`;
+      assessmentShell.inert = true;
+      awayWarningDialog.hidden = false;
+      awayWarningContinue.focus();
     }
 
     window.addEventListener('blur', recordAssessmentAway);
@@ -1097,6 +1136,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         return;
       }
       if (force) forcedSubmission = true;
+      if (expired || forcedSubmission) closeAwayWarningDialog(false);
       if (!expired && !forcedSubmission && !fields.every(field => field.value.trim())) {
         showMessage(message, 'Please answer every question before submitting.');
         const firstEmpty = fields.find(field => !field.value.trim());
@@ -1164,6 +1204,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             questions: [...section.querySelectorAll('[data-answer]')].map(field => {
               const answer = field.value.trim();
               const gradedAnswer = {
+                answerId: field.dataset.answer,
                 answer,
                 correct: isCorrect(field.dataset.answer, answer),
                 correctAnswer: correctAnswers[field.dataset.answer]

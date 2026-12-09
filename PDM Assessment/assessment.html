@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body data-page="assessment">
   <main class="page-shell assessment-shell">
@@ -173,7 +173,7 @@
               <label class="answer-part"><span>Completion date (0.5 point)</span><input data-answer="q8dEndDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
             </div>
           </div>
-          <label class="question"><span><b>e.</b> Mention the languages spoken by Dr. Ahumaila Khan at the current practice</span><input data-answer="q8e" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>e.</b> Mention the languages spoken by Dr. Shumaila Khan at the current practice</span><input data-answer="q8e" type="text" autocomplete="off" required></label>
           <label class="question"><span><b>f.</b> What would be the start year of education for Dr. Jain George Panattil? (YYYY)</span><input data-answer="q8f" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="off" required></label>
           <label class="question"><span><b>g.</b> What would be the education completion date for Dr. Jain George Panattil?</span><input data-answer="q8g" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
           <label class="question"><span><b>h.</b> Amanda would like to take her 8 year old daughter for flu vaccination. Which address should she take her to?</span><input data-answer="q8h" type="text" autocomplete="off" required></label>
@@ -187,6 +187,24 @@
     </form>
     <footer class="storage-note">Local prototype: submitted results are stored in this browser only.</footer>
   </main>
-  <script type="module" src="app.js?v=21"></script>
+  <div id="assessmentAwayDialog" class="assessment-warning-backdrop" hidden>
+    <section
+      class="assessment-warning-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="assessmentAwayTitle"
+      aria-describedby="assessmentAwayCount assessmentAwayDescription"
+    >
+      <div class="assessment-warning-heading">
+        <span class="assessment-warning-icon" aria-hidden="true">!</span>
+        <span class="assessment-warning-label">Assessment warning</span>
+      </div>
+      <h2 id="assessmentAwayTitle">Stay on your assessment</h2>
+      <p id="assessmentAwayDescription">Please stay on this assessment page while the timer is running. If you leave 5 times, your assessment will be submitted automatically.</p>
+      <p id="assessmentAwayCount" class="assessment-warning-count" aria-live="polite">Warning 1 of 4</p>
+      <button id="assessmentAwayContinue" class="button button-primary" type="button">OK, continue assessment</button>
+    </section>
+  </div>
+  <script type="module" src="app.js?v=24"></script>
 </body>
 </html>

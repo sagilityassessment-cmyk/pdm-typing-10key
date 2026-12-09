@@ -186,6 +186,17 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
 .notice { margin: 10px 0; color: #a63b2c; font-size: 16px; line-height: 1.55; }
 .notice[hidden] { display: none; }
 .notice-success { padding: 12px; border-left: 4px solid #d94f70; border-radius: 6px; background: #fff0f3; color: #8f2340; }
+.assessment-warning-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(15, 35, 57, .58); }
+.assessment-warning-backdrop[hidden] { display: none; }
+.assessment-warning-dialog { width: min(500px, 100%); padding: 28px; border: 1px solid #dce5ed; border-radius: 16px; background: #fff; box-shadow: 0 24px 70px rgba(13, 35, 59, .28); }
+.assessment-warning-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; }
+.assessment-warning-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 1px solid #f1d092; border-radius: 50%; background: #fff5df; color: #9a5a00; font-size: 24px; font-weight: 800; }
+.assessment-warning-label { color: #8a5708; font-size: 14px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; }
+.assessment-warning-dialog h2 { margin: 0 0 10px; color: #18395d; font-size: 25px; }
+.assessment-warning-dialog > p { margin: 0 0 16px; color: #53677d; font-size: 16px; line-height: 1.55; }
+.assessment-warning-dialog .assessment-warning-count { margin-bottom: 22px; color: #a15a00; font-weight: 800; }
+.assessment-warning-dialog button { width: 100%; min-height: 48px; font-size: 16px; }
+.assessment-warning-dialog button:focus-visible { outline: 3px solid #75b8e4; outline-offset: 3px; }
 .assessment-shell > .storage-note { text-align: center; }
 .candidate-chip { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e0e7ef; border-radius: 9px; background: #fff; color: #364b60; font-size: 15px; }
 .candidate-chip span { font-weight: 700; }
@@ -250,6 +261,7 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
 @media (max-width: 720px) {
   .page-shell, .assessment-shell { width: calc(100% - 24px); }
   .page-shell { padding-top: 24px; }
+  .assessment-warning-dialog { padding: 23px; }
   .pdm-dashboard { padding-top: 16px; }
   .pdm-dashboard-header { align-items: flex-start; flex-direction: column; padding: 18px; }
   .pdm-dashboard .dashboard-actions { width: 100%; justify-content: flex-start; }
