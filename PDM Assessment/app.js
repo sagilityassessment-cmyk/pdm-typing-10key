@@ -339,12 +339,187 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     });
   }
 
+  function formatTime(value) {
+    return new Date(value).toLocaleTimeString(undefined, {
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+  }
+
   function formatDuration(value) {
     if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'Not recorded';
     const totalSeconds = Math.floor(Math.max(0, Number(value)) / 1000);
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
     return `${minutes} min ${seconds} sec`;
+  }
+
+  function toExcelDateCell(value, style) {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return { value: 'Not recorded' };
+    const serial = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000 + 25569;
+    return { value: serial, style };
+  }
+
+  function toExcelTimeCell(value, style) {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return { value: 'Not recorded' };
+    const seconds = date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds();
+    return { value: seconds / 86400, style };
+  }
+
+  function createXlsxBlob(rows) {
+    const xmlEscape = value => String(value ?? '')
+      .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+    const columnName = index => {
+      let value = index + 1;
+      let name = '';
+      while (value > 0) {
+        value -= 1;
+        name = String.fromCharCode(65 + value % 26) + name;
+        value = Math.floor(value / 26);
+      }
+      return name;
+    };
+    const worksheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <sheetData>${rows.map((row, rowIndex) => `<row r="${rowIndex + 1}">${row.map((value, columnIndex) => {
+          const reference = `${columnName(columnIndex)}${rowIndex + 1}`;
+          const cell = value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, 'value')
+            ? value
+            : { value };
+          const style = Number.isInteger(cell.style) ? ` s="${cell.style}"` : '';
+          return typeof cell.value === 'number' && Number.isFinite(cell.value)
+            ? `<c r="${reference}"${style}><v>${cell.value}</v></c>`
+            : `<c r="${reference}"${style} t="inlineStr"><is><t xml:space="preserve">${xmlEscape(cell.value)}</t></is></c>`;
+        }).join('')}</row>`).join('')}</sheetData>
+      </worksheet>`;
+    const files = [
+      {
+        name: '[Content_Types].xml',
+        content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+          '<Default Extension="xml" ContentType="application/xml"/>' +
+          '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+          '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+          '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+          '</Types>'
+      },
+      {
+        name: '_rels/.rels',
+        content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+          '</Relationships>'
+      },
+      {
+        name: 'xl/workbook.xml',
+        content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+          '<sheets><sheet name="Assessment Results" sheetId="1" r:id="rId1"/></sheets>' +
+          '</workbook>'
+      },
+      {
+        name: 'xl/_rels/workbook.xml.rels',
+        content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+          '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+          '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+          '</Relationships>'
+      },
+      { name: 'xl/worksheets/sheet1.xml', content: worksheet },
+      {
+        name: 'xl/styles.xml',
+        content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+          '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+          '<numFmts count="2"><numFmt numFmtId="164" formatCode="mmm d, yyyy"/><numFmt numFmtId="165" formatCode="h:mm AM/PM"/></numFmts>' +
+          '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>' +
+          '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+          '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+          '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+          '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+          '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+          '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
+          '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+          '</styleSheet>'
+      }
+    ];
+    const encoder = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let localOffset = 0;
+    const crc32 = bytes => {
+      let crc = 0xFFFFFFFF;
+      for (const byte of bytes) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    };
+    files.forEach(file => {
+      const nameBytes = encoder.encode(file.name);
+      const dataBytes = encoder.encode(file.content);
+      const checksum = crc32(dataBytes);
+      const localHeader = new Uint8Array(30 + nameBytes.length);
+      const localView = new DataView(localHeader.buffer);
+      localView.setUint32(0, 0x04034B50, true);
+      localView.setUint16(4, 20, true);
+      localView.setUint16(6, 0, true);
+      localView.setUint16(8, 0, true);
+      localView.setUint16(10, 0, true);
+      localView.setUint16(12, 33, true);
+      localView.setUint32(14, checksum, true);
+      localView.setUint32(18, dataBytes.length, true);
+      localView.setUint32(22, dataBytes.length, true);
+      localView.setUint16(26, nameBytes.length, true);
+      localView.setUint16(28, 0, true);
+      localHeader.set(nameBytes, 30);
+      localParts.push(localHeader, dataBytes);
+
+      const centralHeader = new Uint8Array(46 + nameBytes.length);
+      const centralView = new DataView(centralHeader.buffer);
+      centralView.setUint32(0, 0x02014B50, true);
+      centralView.setUint16(4, 20, true);
+      centralView.setUint16(6, 20, true);
+      centralView.setUint16(8, 0, true);
+      centralView.setUint16(10, 0, true);
+      centralView.setUint16(12, 0, true);
+      centralView.setUint16(14, 33, true);
+      centralView.setUint32(16, checksum, true);
+      centralView.setUint32(20, dataBytes.length, true);
+      centralView.setUint32(24, dataBytes.length, true);
+      centralView.setUint16(28, nameBytes.length, true);
+      centralView.setUint16(30, 0, true);
+      centralView.setUint16(32, 0, true);
+      centralView.setUint16(34, 0, true);
+      centralView.setUint16(36, 0, true);
+      centralView.setUint32(38, 0, true);
+      centralView.setUint32(42, localOffset, true);
+      centralHeader.set(nameBytes, 46);
+      centralParts.push(centralHeader);
+      localOffset += localHeader.length + dataBytes.length;
+    });
+
+    const centralSize = centralParts.reduce((total, part) => total + part.length, 0);
+    const endRecord = new Uint8Array(22);
+    const endView = new DataView(endRecord.buffer);
+    endView.setUint32(0, 0x06054B50, true);
+    endView.setUint16(4, 0, true);
+    endView.setUint16(6, 0, true);
+    endView.setUint16(8, files.length, true);
+    endView.setUint16(10, files.length, true);
+    endView.setUint32(12, centralSize, true);
+    endView.setUint32(16, localOffset, true);
+    endView.setUint16(20, 0, true);
+    return new Blob([...localParts, ...centralParts, endRecord], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
   }
 
   function dateFilterValue(value) {
@@ -755,32 +930,27 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       exportButton.disabled = results.length === 0;
     }
 
-    function exportAllResults() {
+    function exportFilteredResults() {
       if (visibleResults.length === 0) return;
-      const csvCell = value => {
-        let text = String(value ?? '');
-        if (/^[\t\r ]*[=+\-@]/.test(text)) text = `'${text}`;
-        return `"${text.replace(/"/g, '""')}"`;
-      };
       const rows = [
-        ['#', 'Candidate', 'Email', 'Location', 'Time finished', 'Time spent (35 min limit)', 'Score', 'Percentage', 'Result'],
+        ['#', 'Candidate', 'Email', 'Location', 'Date finished', 'Time finished', 'Time spent (35 min limit)', 'Score', 'Percentage (%)', 'Result'],
         ...visibleResults.map((result, index) => [
           index + 1,
           result.name,
           result.email || 'Not recorded',
           result.location || 'Not recorded',
-          result.submittedAt ? new Date(result.submittedAt).toISOString() : 'Not recorded',
+          toExcelDateCell(result.submittedAt, 1),
+          toExcelTimeCell(result.submittedAt, 2),
           formatDuration(result.durationMs),
-          `${result.score} / ${result.total}`,
-          `${result.percentage}%`,
+          Number(result.score),
+          Number(result.percentage),
           result.passed ? 'Passed' : 'Not passed'
         ])
       ];
-      const csv = `\uFEFF${rows.map(row => row.map(csvCell).join(',')).join('\r\n')}`;
-      const fileUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const fileUrl = URL.createObjectURL(createXlsxBlob(rows));
       const link = document.createElement('a');
       link.href = fileUrl;
-      link.download = `pdm-assessment-results-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `pdm-assessment-results-${new Date().toISOString().slice(0, 10)}.xlsx`;
       link.hidden = true;
       document.body.appendChild(link);
       link.click();
@@ -834,7 +1004,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           result.name,
           result.email || 'Not recorded',
           result.location,
-          formatDateTime(result.submittedAt),
+          formatDate(result.submittedAt),
+          formatTime(result.submittedAt),
           formatDuration(result.durationMs),
           `${result.score} / ${TOTAL_POINTS} (${result.percentage}%)`
         ].forEach(value => {
@@ -913,7 +1084,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     resultFilter.addEventListener('change', renderResults);
     dateFilter.addEventListener('input', renderResults);
     locationFilter.addEventListener('change', renderResults);
-    exportButton.addEventListener('click', exportAllResults);
+    exportButton.addEventListener('click', exportFilteredResults);
 
     try {
       await migrateLocalPdmResults();
