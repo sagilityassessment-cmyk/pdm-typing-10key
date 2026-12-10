@@ -810,7 +810,6 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       <body>
         <div class="toolbar">
           <button id="downloadReportButton" type="button" disabled>Download PDF</button>
-          <button type="button" class="back-button" onclick="window.close()">Back</button>
         </div>
         <header class="report-header">
           <img id="reportLogo" class="report-logo" src="${logoUrl}" alt="Sagility logo">
@@ -850,11 +849,32 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
   }
 
   function openResultReport(result) {
-    const reportWindow = window.open('', '_blank');
-    if (!reportWindow) throw new Error('The report window was blocked by the browser.');
-    reportWindow.document.open();
-    reportWindow.document.write(buildReportHtml(result));
-    reportWindow.document.close();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'pdm-report-dialog';
+    dialog.setAttribute('aria-label', `Assessment result for ${result.name}`);
+
+    const closeButton = document.createElement('button');
+    closeButton.type = 'button';
+    closeButton.className = 'pdm-report-dialog-close';
+    closeButton.textContent = 'Close';
+    closeButton.addEventListener('click', () => dialog.close());
+
+    const reportFrame = document.createElement('iframe');
+    reportFrame.className = 'pdm-report-dialog-frame';
+    reportFrame.title = `Assessment result report for ${result.name}`;
+    reportFrame.srcdoc = buildReportHtml(result);
+
+    const opener = document.activeElement;
+    dialog.append(closeButton, reportFrame);
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    });
+    document.body.appendChild(dialog);
+    dialog.showModal();
   }
 
   function showMessage(element, message) {
@@ -1054,7 +1074,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             openResultReport(result);
           } catch (error) {
             console.error('Unable to open PDM assessment result report:', error);
-            showMessage(message, 'Unable to open the result. Allow pop-ups for this page and try again.');
+            showMessage(message, 'Unable to open the result report. Close any open report and try again.');
           }
         });
         reportCell.appendChild(viewButton);
