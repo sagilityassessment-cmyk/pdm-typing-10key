@@ -71,7 +71,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       ['not see', 'thursday', 'saturday', 'alternate sunday'],
       ['not available', 'thursday', 'saturday', 'alternate sunday'],
       ['no schedule on thursday', 'saturdays', 'prior appointment', 'alternate sundays'],
-      ['new patients', 'only accepted', 'alternate sunday']
+      ['new patients', 'only accepted', 'alternate sunday'],
+      ['new patients', 'not accepted', 'thursday', 'saturday', 'alternate sunday', 'prior appointment'],
+      ['new patients', 'only accept', 'saturday', 'prior appointment', 'alternate sunday'],
+      ['accept new patients', 'saturday', 'prior appointment', 'alternate sunday'],
+      ['new patient', 'accepted', 'saturday', 'alternate sunday', 'prior appointment']
     ],
     q8a: [['08 15 2000'], ['august 15 2000']],
     q8bStartDate: [['07 01 1996'], ['july 1 1996']],
@@ -91,7 +95,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     ]
   };
   const exactAnswerVariants = {
-    q8e: ['hindu urdu', 'hindi urdu', 'hindu and urdo']
+    q8e: ['hindi and urdu', 'hindi urdu']
   };
 
   const correctAnswers = {
@@ -110,7 +114,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q3: 'True',
     q4aAddress: '425 South Avalon Park Blvd, Suite 500, Orlando, FL 32828',
     q4aTaxId: '820885757',
-    q4bAddress: '6415 South Chickasaw Trail, Orlando, FL 32829',
+    q4bAddress: '6415 South Chickasaw Trail, Orlando, Florida 32829 (or FL 32829)',
     q4bTaxId: '270080079',
     q4c: 'The doctors split their practices and partnership.',
     q4d: '05/01/2017',
@@ -133,7 +137,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q8c: '01/01/2016',
     q8dStartDate: '09/01/2010',
     q8dEndDate: '09/12/2014',
-    q8e: 'Hindu and Urdu',
+    q8e: 'Hindi and Urdu',
     q8f: '2002',
     q8g: '06/15/2006',
     q8h: 'No address; Dr. Panattil sees patients ages 0-5, not age 8.'
@@ -299,8 +303,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           if (!item || item.correct !== false) return item;
           const answerId = item.answerId
             || (sectionIndex === 3 && itemIndex === 2 ? 'q4bAddress' : '')
-            || (sectionIndex === 6 && itemIndex === 1 ? 'q7b' : '');
-          if (answerId !== 'q4bAddress' && answerId !== 'q7b') return item;
+            || (sectionIndex === 6 && itemIndex === 1 ? 'q7b' : '')
+            || (sectionIndex === 7 && itemIndex === 6 ? 'q8e' : '');
+          if (answerId !== 'q4bAddress' && answerId !== 'q7b' && answerId !== 'q8e') return item;
           if (!isCorrect(answerId, item.answer)) return item;
           scoreIncrease += answerId === 'q4bAddress' ? 0.5 : 1;
           return { ...item, correct: true, correctAnswer: correctAnswers[answerId] };
@@ -455,7 +460,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             return `
             <tr>${cells.map(cell => {
               const value = cell && typeof cell === 'object' ? cell : { text: cell };
-              return `<td>${escapeHtml(value.text)}${typeof value.correct === 'boolean' ? renderAnswerMark(value.correct) : ''}${renderCorrectAnswer(value)}</td>`;
+              return `<td>${typeof value.correct === 'boolean' ? `<strong>Candidate Answer:</strong> ${escapeHtml(value.text)}` : escapeHtml(value.text)}${typeof value.correct === 'boolean' ? renderAnswerMark(value.correct) : ''}${renderCorrectAnswer(value)}</td>`;
             }).join('')}</tr>
           `;
           }).join('')}</tbody>
@@ -510,9 +515,29 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         scenarios: [context]
       };
     };
+    const getLegacyEducationScenarios = section => {
+      const scenarios = Array.isArray(section.scenarios) ? section.scenarios : [];
+      if (!Array.isArray(section.questions)
+        || section.questions.some(item => item && item.scenario)
+        || scenarios.length !== 3
+        || section.questions.length < 8) return section;
+      const scenariosByQuestion = new Map([
+        [0, scenarios[0]],
+        [3, scenarios[1]],
+        [7, scenarios[2]]
+      ]);
+      return {
+        ...section,
+        scenarios: [],
+        questions: section.questions.map((item, index) => scenariosByQuestion.has(index)
+          ? { ...item, scenario: scenariosByQuestion.get(index) }
+          : item)
+      };
+    };
     const sectionsHtml = hasAnswers
       ? result.sections.map((savedSection, sectionIndex) => {
-        const section = sectionIndex === 6 ? getLegacySectionSeven(savedSection) : savedSection;
+        let section = sectionIndex === 6 ? getLegacySectionSeven(savedSection) : savedSection;
+        if (sectionIndex === 7) section = getLegacyEducationScenarios(section);
         const tables = Array.isArray(section.tables) && section.tables.length
           ? section.tables
           : getLegacyCredentialingTable(section);
@@ -520,9 +545,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         const content = tables.length
           ? `${tableInstruction ? `<p class="report-table-instruction">${escapeHtml(tableInstruction)}</p>` : ''}${tables.map(renderTable).join('')}`
           : section.questions.map((item, itemIndex) => `
+            ${item.scenario ? `<div class="report-context-scenarios"><p>${escapeHtml(item.scenario)}</p></div>` : ''}
             <article class="question-answer">
               <h3>${escapeHtml(item.prompt)}${typeof item.correct === 'boolean' ? renderAnswerMark(item.correct) : ''}</h3>
-              <p>${escapeHtml(item.answer)}</p>
+              <p><strong>Candidate Answer:</strong> ${escapeHtml(item.answer || 'No answer provided')}</p>
               ${renderCorrectAnswer(item, legacyAnswerIdsBySection[sectionIndex] && legacyAnswerIdsBySection[sectionIndex][itemIndex])}
             </article>
           `).join('');
@@ -675,6 +701,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const resultFilter = document.getElementById('resultFilter');
     const dateFilter = document.getElementById('dateFilter');
     const locationFilter = document.getElementById('locationFilter');
+    const exportButton = document.getElementById('exportResults');
     const selectAllButton = document.getElementById('selectAllResults');
     const deleteButton = document.getElementById('deleteSelectedResults');
     const loading = document.getElementById('resultsLoading');
@@ -725,6 +752,40 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       document.getElementById('totalAttempts').textContent = String(results.length);
       document.getElementById('passedCount').textContent = String(results.filter(result => result.passed).length);
       emptyState.hidden = results.length > 0;
+      exportButton.disabled = results.length === 0;
+    }
+
+    function exportAllResults() {
+      if (visibleResults.length === 0) return;
+      const csvCell = value => {
+        let text = String(value ?? '');
+        if (/^[\t\r ]*[=+\-@]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+      };
+      const rows = [
+        ['#', 'Candidate', 'Email', 'Location', 'Time finished', 'Time spent (35 min limit)', 'Score', 'Percentage', 'Result'],
+        ...visibleResults.map((result, index) => [
+          index + 1,
+          result.name,
+          result.email || 'Not recorded',
+          result.location || 'Not recorded',
+          result.submittedAt ? new Date(result.submittedAt).toISOString() : 'Not recorded',
+          formatDuration(result.durationMs),
+          `${result.score} / ${result.total}`,
+          `${result.percentage}%`,
+          result.passed ? 'Passed' : 'Not passed'
+        ])
+      ];
+      const csv = `\uFEFF${rows.map(row => row.map(csvCell).join(',')).join('\r\n')}`;
+      const fileUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = fileUrl;
+      link.download = `pdm-assessment-results-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.hidden = true;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
     }
 
     function renderResults() {
@@ -745,6 +806,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       visibleCheckboxes = [];
       selectAllButton.textContent = 'Select All';
       selectAllButton.disabled = filteredResults.length === 0;
+      exportButton.disabled = filteredResults.length === 0;
       deleteButton.disabled = true;
       tbody.textContent = '';
       filterEmptyState.hidden = filteredResults.length > 0 || results.length === 0;
@@ -758,6 +820,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         checkbox.addEventListener('change', () => {
           if (checkbox.checked) selectedResults.add(result.id);
           else selectedResults.delete(result.id);
+          row.classList.toggle('result-selected', checkbox.checked);
           deleteButton.disabled = selectedResults.size === 0;
           selectAllButton.textContent = visibleCheckboxes.length > 0 && visibleCheckboxes.every(item => item.checked)
             ? 'Deselect All'
@@ -809,6 +872,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       const shouldSelectAll = visibleCheckboxes.some(checkbox => !checkbox.checked);
       visibleCheckboxes.forEach((checkbox, index) => {
         checkbox.checked = shouldSelectAll;
+        checkbox.closest('tr').classList.toggle('result-selected', shouldSelectAll);
         if (shouldSelectAll) selectedResults.add(visibleResults[index].id);
         else selectedResults.delete(visibleResults[index].id);
       });
@@ -849,6 +913,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     resultFilter.addEventListener('change', renderResults);
     dateFilter.addEventListener('input', renderResults);
     locationFilter.addEventListener('change', renderResults);
+    exportButton.addEventListener('click', exportAllResults);
 
     try {
       await migrateLocalPdmResults();
@@ -1165,7 +1230,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         const sections = [...document.querySelectorAll('.question-section')].map(section => {
           const contextElement = section.querySelector('.education-context > p, .scenario-context > p, .section-title p');
           const context = contextElement ? contextElement.innerText.trim() : '';
-          const scenarios = [...section.querySelectorAll('.education-scenarios > p')]
+          const hasGroupedScenarios = section.querySelector('[data-scenario-group]') !== null;
+          const scenarios = hasGroupedScenarios ? [] : [...section.querySelectorAll('.education-scenarios > p')]
             .map(paragraph => paragraph.innerText.trim());
           const ruleList = section.querySelector('.rule-list');
           const ruleLabels = ruleList ? [...ruleList.querySelectorAll('strong')] : [];
@@ -1203,11 +1269,17 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             tables,
             questions: [...section.querySelectorAll('[data-answer]')].map(field => {
               const answer = field.value.trim();
+              const scenarioGroup = field.closest('[data-scenario-group]');
+              const scenarioElement = scenarioGroup && scenarioGroup.querySelector('.education-scenarios > p');
+              const scenario = scenarioGroup && scenarioGroup.querySelector('[data-answer]') === field && scenarioElement
+                ? scenarioElement.innerText.trim()
+                : '';
               const gradedAnswer = {
                 answerId: field.dataset.answer,
                 answer,
                 correct: isCorrect(field.dataset.answer, answer),
-                correctAnswer: correctAnswers[field.dataset.answer]
+                correctAnswer: correctAnswers[field.dataset.answer],
+                ...(scenario ? { scenario } : {})
               };
               const label = field.closest('label');
               const labelText = label && label.querySelector('span');

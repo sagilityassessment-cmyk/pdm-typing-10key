@@ -59,6 +59,7 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
 .results-table th, .results-table td { padding: 13px 12px; border-bottom: 1px solid #e9eef4; }
 .results-table th { background: #f5f8fb; color: #53677d; font-size: 14px; text-transform: uppercase; letter-spacing: .5px; }
 .results-table td { font-size: 16px; }
+.results-table tbody tr.result-selected > td { background: #eaf4ff; }
 .results-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
 .results-filter { display: grid; gap: 7px; color: #30475f; font-size: 15px; font-weight: 650; }
 .results-filter input, .results-filter select { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid #bccbd9; border-radius: 7px; outline: none; background: #fff; color: #26384b; }
@@ -86,6 +87,7 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
   background: #fff;
   box-shadow: 0 8px 24px rgba(43, 91, 150, .1);
 }
+.pdm-dashboard-header .dashboard-logo { display: block; width: 150px; height: auto; margin: 0 0 12px; }
 .pdm-dashboard-header .login-badge { width: fit-content; margin: 0 0 10px; padding: 6px 12px; border: 1px solid #d6e8f6; border-radius: 999px; background: #edf6fd; color: #22599b; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; }
 .pdm-dashboard-header h1 { margin: 0; color: #173f78; font-size: clamp(26px, 4vw, 36px); }
 .pdm-dashboard-header .creator-credit { text-align: left; }
@@ -159,6 +161,9 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
 .education-context h2 { margin: 0 0 12px; }
 .education-context > p { margin: 9px 0 16px; color: #53677d; font-size: 17px; line-height: 1.65; }
 .education-section > .question-grid { grid-column: 2; grid-row: 2; }
+.scenario-question-group { display: grid; gap: 16px; }
+.scenario-question-group > .education-scenarios { margin: 0; }
+.scenario-question-group > .question { margin-left: clamp(16px, 3.5vw, 40px); }
 .scenario-section > .scenario-context { grid-column: 1; grid-row: 2; position: sticky; top: 55px; align-self: start; }
 .scenario-context h2 { margin: 0 0 12px; }
 .scenario-context > p { margin: 9px 0 16px; color: #53677d; font-size: 17px; line-height: 1.65; }
