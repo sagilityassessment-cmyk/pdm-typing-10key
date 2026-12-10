@@ -50,7 +50,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       ['6415', 'south chickasaw trl', 'orlando', '32829'],
       ['6415', 's chickasaw trail', 'orlando', '32829'],
       ['6415', 's chickasaw trl', 'orlando', '32829'],
-      ['6415 south chickshaw trail', 'orlando', 'florida', '32829']
+      ['6415 south chickshaw trail', 'orlando', 'florida', '32829'],
+      ['6415', 'south chicksaw trail', 'orlando', '32829']
     ],
     q4bTaxId: [['270080079']],
     q4c: [['split', 'practice', 'partnership'], ['split', 'practices', 'partnership']],
@@ -67,16 +68,6 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q6aEffectiveDate: [['04 01 2017'], ['april 1 2017'], ['1st april 2017']],
     q6b: [['no phone'], ['no phone number'], ['no number'], ['not provided']],
     q7a: [['03 01 2016'], ['03 01'], ['march 1 2016'], ['march 1'], ['1st march 2016'], ['1st march']],
-    q7b: [
-      ['not see', 'thursday', 'saturday', 'alternate sunday'],
-      ['not available', 'thursday', 'saturday', 'alternate sunday'],
-      ['no schedule on thursday', 'saturdays', 'prior appointment', 'alternate sundays'],
-      ['new patients', 'only accepted', 'alternate sunday'],
-      ['new patients', 'not accepted', 'thursday', 'saturday', 'alternate sunday', 'prior appointment'],
-      ['new patients', 'only accept', 'saturday', 'prior appointment', 'alternate sunday'],
-      ['accept new patients', 'saturday', 'prior appointment', 'alternate sunday'],
-      ['new patient', 'accepted', 'saturday', 'alternate sunday', 'prior appointment']
-    ],
     q8a: [['08 15 2000'], ['august 15 2000']],
     q8bStartDate: [['07 01 1996'], ['july 1 1996']],
     q8bEndDate: [['08 15 2000'], ['august 15 2000']],
@@ -114,7 +105,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q3: 'True',
     q4aAddress: '425 South Avalon Park Blvd, Suite 500, Orlando, FL 32828',
     q4aTaxId: '820885757',
-    q4bAddress: '6415 South Chickasaw Trail, Orlando, Florida 32829 (or FL 32829)',
+    q4bAddress: '6415 South Chickasaw Trail, Orlando, Florida 32829 (or FL 32829; Chicksaw spelling accepted)',
     q4bTaxId: '270080079',
     q4c: 'The doctors split their practices and partnership.',
     q4d: '05/01/2017',
@@ -286,6 +277,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
 
   function isCorrect(answerId, value) {
     const normalized = normalize(value);
+    if (answerId === 'q7b') {
+      const words = normalized.split(' ');
+      return ['patients', 'saturdays', 'alternate', 'sundays'].every(word => words.includes(word))
+        && normalized.includes('prior appointment');
+    }
     const exactVariants = exactAnswerVariants[answerId];
     if (exactVariants) return exactVariants.includes(normalized);
     const options = answers[answerId];
@@ -559,6 +555,18 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         ? `<p class="correct-answer"><strong>Correct Answer:</strong> ${escapeHtml(correctAnswer)}</p>`
         : '';
     };
+    const groupedQuestionPrompts = {
+      q2aBuyer: 'a. Who purchased Dr. Stosich’s practice and when?',
+      q2aDate: 'a. Who purchased Dr. Stosich’s practice and when?'
+    };
+    const getQuestionPrompt = (item, fallbackAnswerId) => {
+      const answerId = item.answerId || fallbackAnswerId;
+      const prompt = String(item.prompt || 'Answer');
+      const groupedPrompt = groupedQuestionPrompts[answerId];
+      return groupedPrompt && !prompt.includes(groupedPrompt)
+        ? `${groupedPrompt} — ${prompt}`
+        : prompt;
+    };
     // Older reports kept answers in form order but did not save their answer IDs.
     const legacyAnswerIdsBySection = [
       ['q1a', 'q1b', 'q1c', 'q1d', 'q1e', 'q1f'],
@@ -747,7 +755,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           : section.questions.map((item, itemIndex) => `
             ${item.scenario ? `<div class="report-context-scenarios"><p>${escapeHtml(item.scenario)}</p></div>` : ''}
             <article class="question-answer">
-              <h3>${escapeHtml(item.prompt)}${typeof item.correct === 'boolean' ? renderAnswerMark(item.correct) : ''}</h3>
+              <h3>${escapeHtml(getQuestionPrompt(item, legacyAnswerIdsBySection[sectionIndex] && legacyAnswerIdsBySection[sectionIndex][itemIndex]))}${typeof item.correct === 'boolean' ? renderAnswerMark(item.correct) : ''}</h3>
               <p><strong>Applicant Answer:</strong> ${escapeHtml(item.answer || 'No answer provided')}</p>
               ${renderCorrectAnswer(item, legacyAnswerIdsBySection[sectionIndex] && legacyAnswerIdsBySection[sectionIndex][itemIndex])}
             </article>
@@ -1535,7 +1543,16 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
               };
               const label = field.closest('label');
               const labelText = label && label.querySelector('span');
-              if (labelText) return { ...gradedAnswer, prompt: labelText.textContent.trim() };
+              if (labelText) {
+                const questionGroup = field.closest('.question');
+                const parentPrompt = questionGroup && questionGroup !== label
+                  ? [...questionGroup.children].find(child => child.tagName === 'SPAN')?.innerText.trim()
+                  : '';
+                return {
+                  ...gradedAnswer,
+                  prompt: parentPrompt ? `${parentPrompt} — ${labelText.textContent.trim()}` : labelText.textContent.trim()
+                };
+              }
 
               const row = field.closest('tr');
               if (row) {
