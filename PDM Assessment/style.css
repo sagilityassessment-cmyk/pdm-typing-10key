@@ -158,7 +158,7 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
 .pdm-dashboard-readonly .results-table td:nth-child(10) .status { padding-right: 8px; padding-left: 8px; white-space: nowrap; }
 .pdm-dashboard-readonly .results-table td:nth-child(11) .button { padding-right: 6px; padding-left: 6px; font-size: 14px; }
 .pdm-dashboard .results-table th, .pdm-dashboard .results-table td { padding: 12px 10px; border-bottom-color: #e4ebf3; }
-.pdm-dashboard .results-table th { background: #edf4fb; color: #445b70; font-size: 12px; letter-spacing: .4px; }
+.pdm-dashboard .results-table th { background: #edf4fb; color: #445b70; font-size: 12px; letter-spacing: .4px; text-align: center; }
 .pdm-dashboard .results-table td { color: #2e455d; font-size: 14px; }
 .pdm-dashboard .empty-state { padding: 24px 8px 8px; font-size: 15px; }
 .pdm-dashboard .storage-note { margin: 18px 0 0; font-size: 13px; line-height: 1.5; }

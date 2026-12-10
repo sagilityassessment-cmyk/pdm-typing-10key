@@ -635,7 +635,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             return `
             <tr>${cells.map(cell => {
               const value = cell && typeof cell === 'object' ? cell : { text: cell };
-              return `<td>${typeof value.correct === 'boolean' ? `<strong>Candidate Answer:</strong> ${escapeHtml(value.text)}` : escapeHtml(value.text)}${typeof value.correct === 'boolean' ? renderAnswerMark(value.correct) : ''}${renderCorrectAnswer(value)}</td>`;
+              return `<td>${typeof value.correct === 'boolean' ? `<strong>Applicant Answer:</strong> ${escapeHtml(value.text)}` : escapeHtml(value.text)}${typeof value.correct === 'boolean' ? renderAnswerMark(value.correct) : ''}${renderCorrectAnswer(value)}</td>`;
             }).join('')}</tr>
           `;
           }).join('')}</tbody>
@@ -723,7 +723,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             ${item.scenario ? `<div class="report-context-scenarios"><p>${escapeHtml(item.scenario)}</p></div>` : ''}
             <article class="question-answer">
               <h3>${escapeHtml(item.prompt)}${typeof item.correct === 'boolean' ? renderAnswerMark(item.correct) : ''}</h3>
-              <p><strong>Candidate Answer:</strong> ${escapeHtml(item.answer || 'No answer provided')}</p>
+              <p><strong>Applicant Answer:</strong> ${escapeHtml(item.answer || 'No answer provided')}</p>
               ${renderCorrectAnswer(item, legacyAnswerIdsBySection[sectionIndex] && legacyAnswerIdsBySection[sectionIndex][itemIndex])}
             </article>
           `).join('');
