@@ -218,6 +218,7 @@ h2 { margin: 0; color: #1e3c5a; font-size: 24px; }
 .scenario-section > .question-grid { grid-column: 2; grid-row: 2; }
 .rule-list { margin: 0 0 18px; color: #40566d; font-size: 16px; line-height: 1.65; }
 .rule-list ul { display: grid; gap: 7px; margin: 9px 0 16px; padding-left: 26px; }
+.rule-list ol { display: grid; gap: 5px; margin: 7px 0 5px; padding-left: 26px; }
 .education-scenarios { margin: 0 0 18px; padding: 14px 17px; border-left: 3px solid #d5e3ec; color: #40566d; font-size: 17px; line-height: 1.65; }
 .education-scenarios p { margin: 0 0 13px; }
 .education-scenarios p:last-child { margin-bottom: 0; }

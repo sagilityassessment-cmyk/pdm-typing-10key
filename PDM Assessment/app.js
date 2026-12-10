@@ -626,6 +626,25 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         ])
       }];
     };
+    const getGroupedCredentialingRules = rules => {
+      const groups = [];
+      let currentGroup = null;
+      let hasUngroupedItems = false;
+      (rules.items || []).forEach(item => {
+        const text = String(item || '').trim();
+        if (/^If column A has (?:Initials|Reappointment)\s*:?\s*$/i.test(text)) {
+          currentGroup = { heading: text.replace(/:?\s*$/, ''), items: [] };
+          groups.push(currentGroup);
+        } else if (currentGroup) {
+          currentGroup.items.push(text);
+        } else {
+          hasUngroupedItems = true;
+        }
+      });
+      return !hasUngroupedItems && groups.length === 2 && groups.every(group => group.items.length > 0)
+        ? groups
+        : null;
+    };
     const renderTable = table => `
       <div class="report-table-wrap">
         <table class="report-answer-table">
@@ -661,8 +680,14 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       const scenarioHtml = scenarios.length
         ? `<div class="report-context-scenarios">${scenarios.map(scenario => `<p>${escapeHtml(scenario)}</p>`).join('')}</div>`
         : '';
+      const groupedRules = rules ? getGroupedCredentialingRules(rules) : null;
+      const ruleItemsHtml = rules
+        ? groupedRules
+          ? `<ul>${groupedRules.map(group => `<li><strong>${escapeHtml(group.heading)}:</strong><ol>${group.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ol></li>`).join('')}</ul>`
+          : `<ul>${rules.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+        : '';
       const rulesHtml = rules
-        ? `<div class="report-rule-list"><strong>${escapeHtml(rules.heading || 'Rules:')}</strong><ul>${rules.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>`
+        ? `<div class="report-rule-list"><strong>${escapeHtml(rules.heading || 'Rules:')}</strong>${ruleItemsHtml}</div>`
         : '';
       return `${context ? `<p class="context">${formattedContext}</p>` : ''}${rulesHtml}${scenarioHtml}`;
     };
@@ -774,7 +799,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           .report-section-marks { padding: 6px 10px; border-radius: 99px; background: #f0f5f8; color: #4c6176; font-size: 14px; white-space: nowrap; }
           .context { margin: 5px 0 16px; color: #53677d; white-space: pre-line; }
           .report-rule-list { margin: 0 0 18px; color: #40566d; line-height: 1.65; }
-          .report-rule-list ul { display: grid; gap: 7px; margin: 9px 0 16px; padding-left: 26px; }
+          .report-rule-list > ul { display: grid; gap: 7px; margin: 9px 0 16px; padding-left: 26px; }
+          .report-rule-list ol { display: grid; gap: 3px; margin: 4px 0 2px; padding-left: 24px; }
           .report-table-instruction { margin: 0 0 10px; color: #40566d; font-weight: bold; }
           .report-context-scenarios { margin: 0 0 18px; padding: 8px 0 8px 16px; border-left: 3px solid #d5e3ec; color: #40566d; line-height: 1.65; }
           .report-context-scenarios p { margin: 0 0 13px; }
@@ -1454,7 +1480,16 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           const ruleLabels = ruleList ? [...ruleList.querySelectorAll('strong')] : [];
           const rules = ruleList ? {
             heading: ruleLabels[0] ? ruleLabels[0].innerText.trim() : 'Rules:',
-            items: [...ruleList.querySelectorAll('li')].map(item => item.innerText.trim()),
+            items: [...ruleList.querySelector('ul').children].flatMap(item => {
+              const nestedSteps = [...item.children].find(child => child.tagName === 'OL');
+              if (!nestedSteps) return [item.innerText.trim()];
+              const heading = [...item.childNodes]
+                .filter(node => node.nodeType === Node.TEXT_NODE)
+                .map(node => node.textContent)
+                .join('')
+                .trim();
+              return [heading, ...[...nestedSteps.children].map(step => step.innerText.trim())];
+            }),
             footer: ruleLabels.length > 1 ? ruleLabels[ruleLabels.length - 1].innerText.trim() : ''
           } : null;
           const tableInstruction = section.querySelector('.credentialing-table-instruction')?.innerText.trim() || '';

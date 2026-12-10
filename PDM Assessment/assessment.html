@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 <body data-page="assessment">
   <main class="page-shell assessment-shell">
@@ -84,14 +84,20 @@
           <div class="rule-list">
             <strong>Rules:</strong>
             <ul>
-              <li>If column A has Initials</li>
-              <li>Populate the Date in Column B under Initial Credentialing Date</li>
-              <li>Users will not populate any date from Column C for the Last Credentialing Date this will be blank</li>
-              <li>For the Next Credentialing Date user will not populate the date in Column D users will have to manually calculate 2 years and 6 months from Column B.</li>
-              <li>If column A has Reappointment</li>
-              <li>Bypass any Dates found in Column B. Initial Credentialing Date this will be blank</li>
-              <li>User will take the Dates found in Column C and this will be populated as the Last Credentialing Date</li>
-              <li>User will manually calculate the Next Credentialing Date as 2 years 6 months from the Date in Column C.</li>
+              <li>If column A has Initials:
+                <ol>
+                  <li>Populate the Date in Column B under Initial Credentialing Date</li>
+                  <li>Users will not populate any date from Column C for the Last Credentialing Date this will be blank</li>
+                  <li>For the Next Credentialing Date user will not populate the date in Column D users will have to manually calculate 2 years and 6 months from Column B.</li>
+                </ol>
+              </li>
+              <li>If column A has Reappointment:
+                <ol>
+                  <li>Bypass any Dates found in Column B. Initial Credentialing Date this will be blank</li>
+                  <li>User will take the Dates found in Column C and this will be populated as the Last Credentialing Date</li>
+                  <li>User will manually calculate the Next Credentialing Date as 2 years 6 months from the Date in Column C.</li>
+                </ol>
+              </li>
             </ul>
           </div>
         </div>
@@ -115,18 +121,20 @@
         <div class="section-title"><span>06</span><b>2 Marks</b></div>
         <div class="scenario-context">
           <h2>Rules:</h2>
-          <p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY<br><br><strong>Scenario:</strong></p>
-          <div class="education-scenarios">
-            <p>6) Request received from Doctor Dr. Abdul Sammy states term the Current address 123 Main st Ave Ste 1, New York, NY, 10004 Ph. # number 9962510620 and add new address 234 cross St Ave Ste 1, Newyork, NY, 10004. Effective from 01st April 2017.</p>
-          </div>
+          <p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY</p>
         </div>
         <div class="question-grid single-column">
-          <div class="question">
-            <span><b>a)</b> What is the term date for the old address and effective date for the new address?</span>
-            <label class="answer-part"><span>Term date (0.5 point)</span><input data-answer="q6aTermDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
-            <label class="answer-part"><span>Effective date (0.5 point)</span><input data-answer="q6aEffectiveDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+          <div class="scenario-question-group" data-scenario-group>
+            <div class="education-scenarios">
+              <p><strong>Scenario:</strong> Request received from Doctor Dr. Abdul Sammy states term the Current address 123 Main st Ave Ste 1, New York, NY, 10004 Ph. # number 9962510620 and add new address 234 cross St Ave Ste 1, Newyork, NY, 10004. Effective from 01st April 2017.</p>
+            </div>
+            <div class="question">
+              <span><b>a)</b> What is the term date for the old address and effective date for the new address?</span>
+              <label class="answer-part"><span>Term date (0.5 point)</span><input data-answer="q6aTermDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+              <label class="answer-part"><span>Effective date (0.5 point)</span><input data-answer="q6aEffectiveDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+            </div>
+            <label class="question"><span><b>b)</b> What would be the phone number from April 1st, 2017, onwards?</span><input data-answer="q6b" type="text" autocomplete="off" required></label>
           </div>
-          <label class="question"><span><b>b)</b> What would be the phone number from April 1st, 2017, onwards?</span><input data-answer="q6b" type="text" autocomplete="off" required></label>
         </div>
       </section>
 
@@ -134,14 +142,16 @@
         <div class="section-title"><span>07</span><b>2 Marks</b></div>
         <div class="scenario-context">
           <h2>Rules:</h2>
-          <p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY<br><br><strong>Scenario:</strong></p>
-          <div class="education-scenarios">
-            <p>Request is received from provider Dr. Cathy Anderson to term present address 100 Main St Ave Ste 201, New York, NY, 10001 effective 31st Dec 2015, provider will accept new patients only on Saturdays and with prior appointment on alternate Sundays. Correspondence from the doctor was received on 1st March 2016.</p>
-          </div>
+          <p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY</p>
         </div>
         <div class="question-grid single-column">
-          <label class="question"><span><b>a)</b> What is the address term date for Dr. Anderson?</span><input data-answer="q7a" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
-          <label class="question"><span><b>b)</b> One of the new patients wants to get treatment on Thursday. What would be the response from the provider office?</span><input data-answer="q7b" type="text" autocomplete="off" required></label>
+          <div class="scenario-question-group" data-scenario-group>
+            <div class="education-scenarios">
+              <p><strong>Scenario:</strong> Request is received from provider Dr. Cathy Anderson to term present address 100 Main St Ave Ste 201, New York, NY, 10001 effective 31st Dec 2015, provider will accept new patients only on Saturdays and with prior appointment on alternate Sundays. Correspondence from the doctor was received on 1st March 2016.</p>
+            </div>
+            <label class="question"><span><b>a)</b> What is the address term date for Dr. Anderson?</span><input data-answer="q7a" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+            <label class="question"><span><b>b)</b> One of the new patients wants to get treatment on Thursday. What would be the response from the provider office?</span><input data-answer="q7b" type="text" autocomplete="off" required></label>
+          </div>
         </div>
       </section>
 
@@ -215,6 +225,6 @@
       <button id="assessmentAwayContinue" class="button button-primary" type="button">OK, continue assessment</button>
     </section>
   </div>
-  <script type="module" src="app.js?v=39"></script>
+  <script type="module" src="app.js?v=48"></script>
 </body>
 </html>
