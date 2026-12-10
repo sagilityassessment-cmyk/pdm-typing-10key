@@ -879,6 +879,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const exportButton = document.getElementById('exportResults');
     const selectAllButton = document.getElementById('selectAllResults');
     const deleteButton = document.getElementById('deleteSelectedResults');
+    const selectionEnabled = Boolean(selectAllButton && deleteButton);
     const loading = document.getElementById('resultsLoading');
     const message = document.getElementById('resultsMessage');
     emptyState.hidden = true;
@@ -924,8 +925,26 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     }
 
     function updateSummary() {
+      const passedCount = results.filter(result => result.passed).length;
+      const failedCount = results.length - passedCount;
+      const averageScore = results.length
+        ? results.reduce((total, result) => total + result.score, 0) / results.length
+        : 0;
+      const passedRate = results.length ? Math.round(passedCount / results.length * 100) : 0;
+      const failedRate = results.length ? 100 - passedRate : 0;
       document.getElementById('totalAttempts').textContent = String(results.length);
-      document.getElementById('passedCount').textContent = String(results.filter(result => result.passed).length);
+      document.getElementById('passedCount').textContent = String(passedCount);
+      document.getElementById('passedRate').textContent = `${passedRate}%`;
+      document.getElementById('averageScore').textContent = `${averageScore.toFixed(2)} / ${TOTAL_POINTS}`;
+      document.getElementById('failedCount').textContent = String(failedCount);
+      document.getElementById('failedRate').textContent = `${failedRate}%`;
+      const outcomeChart = document.getElementById('outcomeChart');
+      outcomeChart.style.setProperty('--passed-angle', `${passedRate * 3.6}deg`);
+      outcomeChart.classList.toggle('is-empty', results.length === 0);
+      outcomeChart.setAttribute('aria-label', `Passed ${passedCount} (${passedRate}%), failed ${failedCount} (${failedRate}%)`);
+      document.getElementById('outcomeChartTotal').textContent = String(results.length);
+      document.getElementById('chartPassed').textContent = `${passedCount} (${passedRate}%)`;
+      document.getElementById('chartFailed').textContent = `${failedCount} (${failedRate}%)`;
       emptyState.hidden = results.length > 0;
       exportButton.disabled = results.length === 0;
     }
@@ -974,31 +993,35 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       selectedResults.clear();
       visibleResults = filteredResults;
       visibleCheckboxes = [];
-      selectAllButton.textContent = 'Select All';
-      selectAllButton.disabled = filteredResults.length === 0;
+      if (selectionEnabled) {
+        selectAllButton.textContent = 'Select All';
+        selectAllButton.disabled = filteredResults.length === 0;
+        deleteButton.disabled = true;
+      }
       exportButton.disabled = filteredResults.length === 0;
-      deleteButton.disabled = true;
       tbody.textContent = '';
       filterEmptyState.hidden = filteredResults.length > 0 || results.length === 0;
       filteredResults.forEach((result, index) => {
         const row = document.createElement('tr');
-        const selectionCell = document.createElement('td');
-        const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.className = 'result-select';
-        checkbox.setAttribute('aria-label', `Select result for ${result.name || 'candidate'}`);
-        checkbox.addEventListener('change', () => {
-          if (checkbox.checked) selectedResults.add(result.id);
-          else selectedResults.delete(result.id);
-          row.classList.toggle('result-selected', checkbox.checked);
-          deleteButton.disabled = selectedResults.size === 0;
-          selectAllButton.textContent = visibleCheckboxes.length > 0 && visibleCheckboxes.every(item => item.checked)
-            ? 'Deselect All'
-            : 'Select All';
-        });
-        visibleCheckboxes.push(checkbox);
-        selectionCell.appendChild(checkbox);
-        row.appendChild(selectionCell);
+        if (selectionEnabled) {
+          const selectionCell = document.createElement('td');
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.className = 'result-select';
+          checkbox.setAttribute('aria-label', `Select result for ${result.name || 'candidate'}`);
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) selectedResults.add(result.id);
+            else selectedResults.delete(result.id);
+            row.classList.toggle('result-selected', checkbox.checked);
+            deleteButton.disabled = selectedResults.size === 0;
+            selectAllButton.textContent = visibleCheckboxes.length > 0 && visibleCheckboxes.every(item => item.checked)
+              ? 'Deselect All'
+              : 'Select All';
+          });
+          visibleCheckboxes.push(checkbox);
+          selectionCell.appendChild(checkbox);
+          row.appendChild(selectionCell);
+        }
         [
           String(index + 1),
           result.name,
@@ -1007,7 +1030,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           formatDate(result.submittedAt),
           formatTime(result.submittedAt),
           formatDuration(result.durationMs),
-          `${result.score} / ${TOTAL_POINTS} (${result.percentage}%)`
+          String(result.score),
+          `${result.percentage}%`
         ].forEach(value => {
           const cell = document.createElement('td');
           cell.textContent = value;
@@ -1039,46 +1063,48 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       });
     }
 
-    selectAllButton.addEventListener('click', () => {
-      const shouldSelectAll = visibleCheckboxes.some(checkbox => !checkbox.checked);
-      visibleCheckboxes.forEach((checkbox, index) => {
-        checkbox.checked = shouldSelectAll;
-        checkbox.closest('tr').classList.toggle('result-selected', shouldSelectAll);
-        if (shouldSelectAll) selectedResults.add(visibleResults[index].id);
-        else selectedResults.delete(visibleResults[index].id);
+    if (selectionEnabled) {
+      selectAllButton.addEventListener('click', () => {
+        const shouldSelectAll = visibleCheckboxes.some(checkbox => !checkbox.checked);
+        visibleCheckboxes.forEach((checkbox, index) => {
+          checkbox.checked = shouldSelectAll;
+          checkbox.closest('tr').classList.toggle('result-selected', shouldSelectAll);
+          if (shouldSelectAll) selectedResults.add(visibleResults[index].id);
+          else selectedResults.delete(visibleResults[index].id);
+        });
+        deleteButton.disabled = selectedResults.size === 0;
+        selectAllButton.textContent = shouldSelectAll ? 'Deselect All' : 'Select All';
       });
-      deleteButton.disabled = selectedResults.size === 0;
-      selectAllButton.textContent = shouldSelectAll ? 'Deselect All' : 'Select All';
-    });
 
-    deleteButton.addEventListener('click', async () => {
-      const selectedIds = [...selectedResults];
-      if (selectedIds.length === 0) return;
-      if (!window.confirm(`Delete ${selectedIds.length} selected assessment result${selectedIds.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
-      deleteButton.disabled = true;
-      try {
-        for (let start = 0; start < selectedIds.length; start += 450) {
-          const batch = writeBatch(adminDb);
-          selectedIds.slice(start, start + 450).forEach(id => batch.delete(doc(adminDb, 'pdmResults', id)));
-          await batch.commit();
+      deleteButton.addEventListener('click', async () => {
+        const selectedIds = [...selectedResults];
+        if (selectedIds.length === 0) return;
+        if (!window.confirm(`Delete ${selectedIds.length} selected assessment result${selectedIds.length === 1 ? '' : 's'}? This cannot be undone.`)) return;
+        deleteButton.disabled = true;
+        try {
+          for (let start = 0; start < selectedIds.length; start += 450) {
+            const batch = writeBatch(adminDb);
+            selectedIds.slice(start, start + 450).forEach(id => batch.delete(doc(adminDb, 'pdmResults', id)));
+            await batch.commit();
+          }
+        } catch (error) {
+          console.error('Unable to delete selected PDM assessment results from Firebase:', error);
+          showMessage(message, 'Unable to delete the selected results from Firebase. Check Firestore rules and try again.');
+          return;
         }
-      } catch (error) {
-        console.error('Unable to delete selected PDM assessment results from Firebase:', error);
-        showMessage(message, 'Unable to delete the selected results from Firebase. Check Firestore rules and try again.');
-        return;
-      }
 
-      try {
-        const localResults = readResults().filter(result => !result || !selectedIds.includes(String(result.id)));
-        localStorage.setItem(RESULTS_KEY, JSON.stringify(localResults));
-      } catch (error) {
-        console.error('Unable to update the local PDM results cache after cloud deletion:', error);
-        showMessage(message, 'The results were deleted from Firebase, but this browser’s local cache could not be updated.');
-      }
-      results = results.filter(result => !selectedIds.includes(result.id));
-      updateSummary();
-      renderResults();
-    });
+        try {
+          const localResults = readResults().filter(result => !result || !selectedIds.includes(String(result.id)));
+          localStorage.setItem(RESULTS_KEY, JSON.stringify(localResults));
+        } catch (error) {
+          console.error('Unable to update the local PDM results cache after cloud deletion:', error);
+          showMessage(message, 'The results were deleted from Firebase, but this browser’s local cache could not be updated.');
+        }
+        results = results.filter(result => !selectedIds.includes(result.id));
+        updateSummary();
+        renderResults();
+      });
+    }
 
     candidateFilter.addEventListener('input', renderResults);
     resultFilter.addEventListener('change', renderResults);

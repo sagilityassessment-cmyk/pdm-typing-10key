@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
-<body data-page="results">
+<body class="pdm-dashboard-readonly" data-page="results">
   <p id="authLoading" class="auth-loading" role="status">Checking administrator sign-in...</p>
   <p id="authMessage" class="auth-message" role="alert" hidden></p>
   <main id="adminDashboard" class="page-shell pdm-dashboard" hidden>
@@ -17,7 +17,7 @@
         <img class="dashboard-logo" src="sagility-logo.png" alt="Sagility">
         <p class="login-badge">ASSESSMENT CENTER</p>
         <h1>PDM Assessment</h1>
-        <p class="creator-credit">Created by: Richiel Caña</p>
+        <p class="creator-credit">Created by: <a href="indexadmin.html">Richiel Caña</a></p>
       </div>
       <div class="dashboard-actions">
         <span id="adminEmail" class="admin-email"></span>
@@ -34,10 +34,26 @@
       <article class="summary-card">
         <span class="summary-label">Passed</span>
         <strong id="passedCount">0</strong>
+        <span class="summary-detail"><span id="passedRate">0%</span> of attempts</span>
       </article>
       <article class="summary-card">
-        <span class="summary-label">Passing score</span>
-        <strong>31 / 36</strong>
+        <span class="summary-label">Failed</span>
+        <strong id="failedCount">0</strong>
+        <span class="summary-detail"><span id="failedRate">0%</span> of attempts</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">Average score</span>
+        <strong id="averageScore">0.00 / 36</strong>
+      </article>
+      <article class="summary-card outcome-chart-summary" aria-label="Passed and failed results">
+        <div id="outcomeChart" class="outcome-chart-ring is-empty" role="img" aria-label="Passed 0 (0%), failed 0 (0%)">
+          <span id="outcomeChartTotal" aria-hidden="true">0</span>
+        </div>
+        <div class="outcome-chart-details">
+          <strong>Passed / failed</strong>
+          <span><i class="outcome-chart-key outcome-chart-key-passed" aria-hidden="true"></i>Passed <b id="chartPassed">0 (0%)</b></span>
+          <span><i class="outcome-chart-key outcome-chart-key-failed" aria-hidden="true"></i>Failed <b id="chartFailed">0 (0%)</b></span>
+        </div>
       </article>
     </section>
 
@@ -79,7 +95,6 @@
         <table class="results-table">
           <thead>
             <tr>
-              <th scope="col">Select</th>
               <th scope="col">#</th>
               <th scope="col">Candidate</th>
               <th scope="col">Email</th>
@@ -88,6 +103,7 @@
               <th scope="col">Time finished</th>
               <th scope="col">Time spent (35 min limit)</th>
               <th scope="col">Score</th>
+              <th scope="col">Percentage</th>
               <th scope="col">Result</th>
               <th scope="col">Report</th>
             </tr>
@@ -97,14 +113,10 @@
         <p id="emptyState" class="empty-state">No assessment results yet. Start an assessment to add the first result.</p>
         <p id="filterEmptyState" class="empty-state" hidden>No results match these filters.</p>
       </div>
-      <div class="bulk-actions">
-        <button id="selectAllResults" type="button">Select All</button>
-        <button id="deleteSelectedResults" class="bulk-delete" type="button" disabled>Delete</button>
-      </div>
       <p class="storage-note">Results and answer reports are stored in the shared Firebase project.</p>
     </section>
   </main>
-  <script type="module" src="app.js?v=39"></script>
+  <script type="module" src="app.js?v=44"></script>
   <script type="module" src="admin-auth.js"></script>
 </body>
 </html>
