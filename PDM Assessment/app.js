@@ -2,6 +2,7 @@ import { signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/fir
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   runTransaction,
   setDoc,
@@ -15,6 +16,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
   const RESULTS_KEY = 'pdmAssessmentResults';
   const CANDIDATE_KEY = 'pdmAssessmentCandidate';
   const PROGRESS_KEY = 'pdmAssessmentProgress';
+  const WARNING_SETTINGS_COLLECTION = 'pdmSettings';
+  const WARNING_SETTINGS_DOCUMENT = 'assessmentBehavior';
+  const LEAVE_WARNING_FIELD = 'leaveAssessmentWarning';
   const ASSESSMENT_DURATION_MS = 35 * 60 * 1000;
   const PASSING_SCORE = 31;
   const TOTAL_POINTS = 36;
@@ -668,9 +672,61 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           }).join('')}</tbody>
         </table>
       </div>`;
-    const renderContext = section => {
+    const renderPassageParts = parts => Array.isArray(parts)
+      ? parts.map(part => part && part.bold
+        ? `<strong>${escapeHtml(part.text)}</strong>`
+        : escapeHtml(part && part.text)).join('')
+      : escapeHtml(parts || '');
+    const makePassageParts = (text, boldTerms) => {
+      let parts = [{ text, bold: false }];
+      boldTerms.forEach(term => {
+        parts = parts.flatMap(part => {
+          if (part.bold) return [part];
+          const index = part.text.indexOf(term);
+          if (index < 0) return [part];
+          return [
+            { text: part.text.slice(0, index), bold: false },
+            { text: term, bold: true },
+            { text: part.text.slice(index + term.length), bold: false }
+          ].filter(piece => piece.text);
+        });
+      });
+      return parts;
+    };
+    const getPassage = (section, sectionIndex) => {
+      if (section.passage && Array.isArray(section.passage.bullets)) return section.passage;
+      if (!section.context) return null;
+      if (sectionIndex === 1) {
+        const revisedText = 'Dr. Baldwin purchased Dr. Stosich’s practice on January 2, 2017. The bill of sale is included as part of the return of information. Dr. Stosich has remained an employee of the practice. Zimbi Dental is the new name of the practice. Dr. Baldwin has acquired a new Tax Identification Number (TIN) for the practice, 526879562. The practice’s NPI number is 1821260555. Dr. Baldwin also owns a separate practice in Blackfoot, Idaho. There are no shared location numbers, tax IDs, or billing information associated with these two practices.';
+        return {
+          heading: 'Revised:',
+          introduction: makePassageParts(revisedText, ['January 2, 2017', 'Zimbi Dental', '526879562', '1821260555', 'Blackfoot, Idaho.']),
+          bullets: [],
+          additionalParagraphs: [
+            makePassageParts('Zimbi Dental\n1400 E. 17th street\nIdaho Falls, Idaho, 83404\n208-522-8061', ['Zimbi Dental'])
+          ]
+        };
+      }
+      if (sectionIndex !== 0) return null;
+      const intro = 'Dr. John Kennedy and Dr. S. V. Kumar are exchanging offices. The changeover will take place on January 1, 2017. Please update your system on December 31, 2016 to reflect the following changes:';
+      return {
+        heading: 'Passage:',
+        introduction: makePassageParts(intro, ['January 1, 2017', 'December 31, 2016']),
+        bullets: [
+          makePassageParts('Dr. S. V. Kumar will be moving out of the address 12th Main St, Newark, NY 10001.', ['out of', '12th Main St, Newark, NY 10001.']),
+          makePassageParts('Dr. John Kennedy will be moving out of the address 123rd Jackson Blvd, Jersey City, NJ 07220.', ['out of', '123rd Jackson Blvd, Jersey City, NJ 07220.']),
+          makePassageParts('They will continue using the same billing address: P.O. Box 1234, New York, NY 10001.', ['P.O. Box 1234, New York, NY 10001.']),
+          makePassageParts('Please ensure that your website reflects these changes.', []),
+          makePassageParts('Until December 31, 2016, Dr. John Kennedy can be reached at 748-784-1245, and Dr. S. V. Kumar can be reached at 800-784-1248.', ['December 31, 2016', '748-784-1245', '800-784-1248']),
+          makePassageParts('On January 1, 2017, they will exchange phone numbers.', ['January 1, 2017'])
+        ]
+      };
+    };
+    const renderContext = (section, sectionIndex) => {
       let context = String(section.context || '');
       let scenarios = Array.isArray(section.scenarios) ? section.scenarios : [];
+      const passage = getPassage(section, sectionIndex);
+      if (passage) context = '';
       const rules = getReportRules(section);
       if (rules && !Array.isArray(section.rules)) context = '';
       if (!scenarios.length) {
@@ -697,7 +753,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       const rulesHtml = rules
         ? `<div class="report-rule-list"><strong>${escapeHtml(rules.heading || 'Rules:')}</strong>${ruleItemsHtml}</div>`
         : '';
-      return `${context ? `<p class="context">${formattedContext}</p>` : ''}${rulesHtml}${scenarioHtml}`;
+      const passageHtml = passage
+        ? `<div class="report-passage"><h3>${escapeHtml(passage.heading || 'Passage:')}</h3><p>${renderPassageParts(passage.introduction)}</p>${(passage.additionalParagraphs || []).map(paragraph => `<p>${renderPassageParts(paragraph)}</p>`).join('')}${passage.bullets.length ? `<ul>${passage.bullets.map(bullet => `<li>${renderPassageParts(bullet)}</li>`).join('')}</ul>` : ''}</div>`
+        : '';
+      return `${context ? `<p class="context">${formattedContext}</p>` : ''}${passageHtml}${rulesHtml}${scenarioHtml}`;
     };
     const getReportRules = section => {
       if (section.rules && Array.isArray(section.rules.items)) return section.rules;
@@ -769,7 +828,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
               <h2>${escapeHtml(sectionTitle)}</h2>
               ${section.marks ? `<b class="report-section-marks">${escapeHtml(section.marks)}</b>` : ''}
             </div>
-            ${renderContext(section)}
+            ${renderContext(section, sectionIndex)}
             ${content}
           </section>`;
       }).join('')
@@ -786,7 +845,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         <title>PDM Assessment - ${escapeHtml(result.name)}</title>
         <style>
           * { box-sizing: border-box; }
-          body { max-width: 900px; margin: 0 auto; padding: 32px; color: #23364a; font: 16px/1.55 Arial, sans-serif; }
+          body { max-width: 900px; margin: 0 auto; padding: 32px; color: #23364a; font: 16px/1.55 "Segoe UI", Arial, sans-serif; }
           h1 { margin: 0; color: #18395d; font-size: 30px; }
           h2 { margin: 0 0 10px; color: #1e3c5a; font-size: 21px; }
           h3 { margin: 0 0 6px; color: #35495e; font-size: 16px; }
@@ -806,6 +865,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           .report-section-heading h2 { flex: 1 1 auto; min-width: 0; margin: 4px 0 0; }
           .report-section-marks { padding: 6px 10px; border-radius: 99px; background: #f0f5f8; color: #4c6176; font-size: 14px; white-space: nowrap; }
           .context { margin: 5px 0 16px; color: #53677d; white-space: pre-line; }
+          .report-passage { margin: 5px 0 16px; color: #53677d; line-height: 1.6; }
+          .report-passage h3 { margin: 0 0 7px; color: #18395d; font-size: 15px; }
+          .report-passage p { margin: 0 0 8px; white-space: pre-line; }
+          .report-passage ul { display: grid; gap: 5px; margin: 0; padding-left: 22px; }
+          .report-passage strong { color: #30475f; font-weight: 700; }
           .report-rule-list { margin: 0 0 18px; color: #40566d; line-height: 1.65; }
           .report-rule-list > ul { display: grid; gap: 7px; margin: 9px 0 16px; padding-left: 26px; }
           .report-rule-list ol { display: grid; gap: 3px; margin: 4px 0 2px; padding-left: 24px; }
@@ -944,6 +1008,39 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const selectedResults = new Set();
     let visibleResults = [];
     let visibleCheckboxes = [];
+    const leaveWarningToggle = document.getElementById('leaveWarningToggle');
+    const warningSettingStatus = document.getElementById('warningSettingStatus');
+    if (leaveWarningToggle && warningSettingStatus) {
+      const warningSettingsReference = doc(adminDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT);
+      leaveWarningToggle.addEventListener('click', async () => {
+        const currentlyEnabled = leaveWarningToggle.getAttribute('aria-pressed') === 'true';
+        leaveWarningToggle.disabled = true;
+        warningSettingStatus.textContent = 'Saving test warning setting...';
+        warningSettingStatus.hidden = false;
+        try {
+          await setDoc(warningSettingsReference, { [LEAVE_WARNING_FIELD]: !currentlyEnabled });
+        } catch (error) {
+          console.error('Unable to update the assessment warning setting:', error);
+          warningSettingStatus.textContent = 'Could not save this setting. Check Firestore rules and try again.';
+          warningSettingStatus.hidden = false;
+          leaveWarningToggle.disabled = false;
+        }
+      });
+
+      onSnapshot(warningSettingsReference, snapshot => {
+        const enabled = !snapshot.exists() || snapshot.data()[LEAVE_WARNING_FIELD] !== false;
+        leaveWarningToggle.textContent = `Leave-assessment warning: ${enabled ? 'ON' : 'OFF'}`;
+        leaveWarningToggle.setAttribute('aria-pressed', String(enabled));
+        leaveWarningToggle.disabled = false;
+        warningSettingStatus.textContent = '';
+        warningSettingStatus.hidden = true;
+      }, error => {
+        console.error('Unable to load the assessment warning setting:', error);
+        leaveWarningToggle.disabled = true;
+        warningSettingStatus.textContent = 'Could not load the setting. Check Firestore rules and refresh.';
+        warningSettingStatus.hidden = false;
+      });
+    }
 
     async function regradeSavedAnswers(documents) {
       const entries = documents.map(document => ({ id: document.id, data: document.data() }));
@@ -1256,8 +1353,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     });
   }
 
-  function initAssessment() {
+  async function initAssessment() {
     let candidate;
+    let leaveWarningEnabled = true;
     const message = document.getElementById('assessmentMessage');
     try {
       const stored = localStorage.getItem(CANDIDATE_KEY);
@@ -1270,6 +1368,15 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     if (!candidate || !candidate.name || !candidate.email || !candidate.location) {
       window.location.replace('candidate.html');
       return;
+    }
+    try {
+      await getPdmCandidateUser();
+      const warningSettings = await getDoc(doc(candidateDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT));
+      leaveWarningEnabled = !warningSettings.exists()
+        || warningSettings.data()[LEAVE_WARNING_FIELD] !== false;
+    } catch (error) {
+      console.error('Unable to load the assessment warning setting:', error);
+      showMessage(message, 'The leave-assessment warning setting could not be loaded. Warnings will remain enabled.');
     }
     document.getElementById('candidateName').textContent = candidate.name;
     const fields = [...document.querySelectorAll('[data-answer]')];
@@ -1299,6 +1406,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       : Number.isInteger(savedProgress && savedProgress.tabSwitchCount)
         ? Math.max(0, savedProgress.tabSwitchCount)
         : 0;
+    if (!leaveWarningEnabled) awayCount = 0;
     if (savedProgress) {
       const savedRemaining = Number(savedProgress.remainingMs);
       if (Number.isFinite(savedRemaining) && savedRemaining >= 0) remainingMs = savedRemaining;
@@ -1383,6 +1491,21 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       if (focusTarget) focusTarget.focus();
     }
 
+    onSnapshot(doc(candidateDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT), snapshot => {
+      const enabled = !snapshot.exists() || snapshot.data()[LEAVE_WARNING_FIELD] !== false;
+      if (leaveWarningEnabled && !enabled) {
+        awayWarningPending = false;
+        awayFromAssessment = false;
+        awayCount = 0;
+        if (showingAwayWarning) closeAwayWarningDialog(false);
+        persistProgress();
+      }
+      leaveWarningEnabled = enabled;
+    }, error => {
+      console.error('Unable to monitor the assessment warning setting:', error);
+      showMessage(message, 'The warning setting could not be monitored. The current setting remains active.');
+    });
+
     awayWarningContinue.addEventListener('click', () => closeAwayWarningDialog());
     awayWarningDialog.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
@@ -1396,7 +1519,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     });
 
     function recordAssessmentAway() {
-      if (submitted || saving || leavingAssessment || forcedSubmission || showingAwayWarning || awayFromAssessment) return;
+      if (!leaveWarningEnabled || submitted || saving || leavingAssessment || forcedSubmission || showingAwayWarning || awayFromAssessment) return;
       awayFromAssessment = true;
       awayCount = Math.min(awayCount + 1, 5);
       persistProgress();
@@ -1479,8 +1602,20 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         }, 0);
         const percentage = Math.round(score / TOTAL_POINTS * 100);
         const sections = [...document.querySelectorAll('.question-section')].map(section => {
-          const contextElement = section.querySelector('.education-context > p, .scenario-context > p, .section-title p');
+          const passageElement = section.querySelector('.assessment-passage');
+          const contextElement = passageElement ? null : section.querySelector('.education-context > p, .scenario-context > p, .section-title p');
           const context = contextElement ? contextElement.innerText.trim() : '';
+          const serializePassageLine = element => [...element.childNodes].map(node => ({
+            text: node.nodeType === Node.ELEMENT_NODE && node.tagName === 'BR' ? '\n' : node.textContent,
+            bold: node.nodeType === Node.ELEMENT_NODE && node.tagName === 'STRONG'
+          })).filter(part => part.text);
+          const passageParagraphs = passageElement ? [...passageElement.querySelectorAll('p')] : [];
+          const passage = passageElement ? {
+            heading: passageElement.querySelector('h2')?.innerText.trim() || 'Passage:',
+            introduction: serializePassageLine(passageParagraphs[0]),
+            additionalParagraphs: passageParagraphs.slice(1).map(serializePassageLine),
+            bullets: [...passageElement.querySelectorAll('li')].map(serializePassageLine)
+          } : null;
           const hasGroupedScenarios = section.querySelector('[data-scenario-group]') !== null;
           const scenarios = hasGroupedScenarios ? [] : [...section.querySelectorAll('.education-scenarios > p')]
             .map(paragraph => paragraph.innerText.trim());
@@ -1523,6 +1658,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             number: section.querySelector('.section-title > span')?.innerText.trim() || '',
             marks: section.querySelector('.section-title > b')?.innerText.trim() || '',
             context,
+            ...(passage ? { passage } : {}),
             rules,
             tableInstruction,
             scenarios,
@@ -1650,7 +1786,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       submitAssessment(timeExpired, forcedSubmission);
     });
     timerInterval = window.setInterval(updateTimer, 1000);
-    if (awayCount >= 5) {
+    if (leaveWarningEnabled && awayCount >= 5) {
       forcedSubmission = true;
       submitAssessment(false, true);
     } else {
@@ -1661,5 +1797,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
   const page = document.body.dataset.page;
   if (page === 'results') document.addEventListener('pdm-admin-authenticated', initResults, { once: true });
   if (page === 'candidate') initCandidateForm();
-  if (page === 'assessment') initAssessment();
+  if (page === 'assessment') {
+    initAssessment().catch(error => {
+      console.error('Unable to initialize the PDM assessment:', error);
+      showMessage(document.getElementById('assessmentMessage'), 'The assessment could not be initialized. Refresh the page or contact the administrator.');
+    });
+  }
 })();

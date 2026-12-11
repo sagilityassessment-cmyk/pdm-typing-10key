@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body data-page="results">
   <p id="authLoading" class="auth-loading" role="status">Checking administrator sign-in...</p>
@@ -19,10 +19,16 @@
         <h1>PDM Assessment</h1>
         <p class="creator-credit">Created by: Richiel Caña</p>
       </div>
-      <div class="dashboard-actions">
-        <span id="adminEmail" class="admin-email"></span>
-        <button id="adminLogout" class="button button-secondary button-small" type="button">Log out</button>
-        <a class="button button-primary" href="candidate.html">Start an assessment</a>
+      <div class="admin-dashboard-controls">
+        <div class="dashboard-actions">
+          <span id="adminEmail" class="admin-email"></span>
+          <button id="adminLogout" class="button button-secondary button-small" type="button">Log out</button>
+          <a class="button button-primary" href="candidate.html">Start an assessment</a>
+        </div>
+        <div class="warning-toggle-group">
+          <button id="leaveWarningToggle" class="button button-secondary button-small" type="button" aria-pressed="true" disabled>Loading warning setting...</button>
+          <span id="warningSettingStatus" class="warning-setting-status" role="status" hidden></span>
+        </div>
       </div>
     </header>
 
@@ -121,7 +127,7 @@
       <p class="storage-note">Results and answer reports are stored in the shared Firebase project.</p>
     </section>
   </main>
-  <script type="module" src="app.js?v=51"></script>
+  <script type="module" src="app.js?v=58"></script>
   <script type="module" src="admin-auth.js"></script>
 </body>
 </html>
