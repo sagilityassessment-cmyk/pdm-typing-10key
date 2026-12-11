@@ -175,6 +175,20 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     };
   }
 
+  function removeUndefinedValues(value) {
+    if (Array.isArray(value)) {
+      return value.map(removeUndefinedValues);
+    }
+    if (value && typeof value === 'object') {
+      return Object.fromEntries(
+        Object.entries(value)
+          .filter(([, child]) => child !== undefined)
+          .map(([key, child]) => [key, removeUndefinedValues(child)])
+      );
+    }
+    return value;
+  }
+
   function pdmResultDocument(result, candidateUid) {
     const normalized = normalizePdmResult(result);
     const document = {
@@ -201,7 +215,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       candidateUid
     };
     if (normalized.durationMs === null) delete document.durationMs;
-    return document;
+    return removeUndefinedValues(document);
   }
 
   async function getPdmCandidateUser() {
@@ -1735,7 +1749,13 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         console.error('Unable to sync PDM assessment result to Firebase:', error);
         submitButton.disabled = false;
         submitButton.textContent = 'Retry syncing result';
-        showMessage(message, 'Your result could not sync to Firebase. Check your connection and try again; your answers are still on this page.');
+        const syncError = error && error.code
+          ? ` (${error.code})`
+          : '';
+        showMessage(
+          message,
+          `Your result could not sync to Firebase${syncError}. Check your connection and Firestore rules, then try again; your answers are still on this page.`
+        );
         return;
       }
 
