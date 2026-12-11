@@ -177,7 +177,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
 
   function removeUndefinedValues(value) {
     if (Array.isArray(value)) {
-      return value.map(removeUndefinedValues);
+      return value.map(child => child === undefined ? null : removeUndefinedValues(child));
     }
     if (value && typeof value === 'object') {
       return Object.fromEntries(
@@ -194,10 +194,25 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const document = {
       ...normalized,
       sections: normalized.sections.map(section => {
-        if (!section || !Array.isArray(section.tables)) return section;
-        return {
-          ...section,
-          tables: section.tables.map(table => {
+        if (!section || typeof section !== 'object') return section;
+        const serializedSection = { ...section };
+        if (section.passage && typeof section.passage === 'object') {
+          serializedSection.passage = {
+            ...section.passage,
+            additionalParagraphs: Array.isArray(section.passage.additionalParagraphs)
+              ? section.passage.additionalParagraphs.map(paragraph => (
+                Array.isArray(paragraph) ? { parts: paragraph } : paragraph
+              ))
+              : section.passage.additionalParagraphs,
+            bullets: Array.isArray(section.passage.bullets)
+              ? section.passage.bullets.map(bullet => (
+                Array.isArray(bullet) ? { parts: bullet } : bullet
+              ))
+              : section.passage.bullets
+          };
+        }
+        if (Array.isArray(section.tables)) {
+          serializedSection.tables = section.tables.map(table => {
             if (!table || !Array.isArray(table.rows)) return table;
             return {
               ...table,
@@ -209,8 +224,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
                     : []
               }))
             };
-          })
-        };
+          });
+        }
+        return serializedSection;
       }),
       candidateUid
     };
@@ -686,11 +702,16 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           }).join('')}</tbody>
         </table>
       </div>`;
-    const renderPassageParts = parts => Array.isArray(parts)
-      ? parts.map(part => part && part.bold
-        ? `<strong>${escapeHtml(part.text)}</strong>`
-        : escapeHtml(part && part.text)).join('')
-      : escapeHtml(parts || '');
+    const renderPassageParts = value => {
+      const parts = value && !Array.isArray(value) && Array.isArray(value.parts)
+        ? value.parts
+        : value;
+      return Array.isArray(parts)
+        ? parts.map(part => part && part.bold
+          ? `<strong>${escapeHtml(part.text)}</strong>`
+          : escapeHtml(part && part.text)).join('')
+        : escapeHtml(parts || '');
+    };
     const makePassageParts = (text, boldTerms) => {
       let parts = [{ text, bold: false }];
       boldTerms.forEach(term => {
