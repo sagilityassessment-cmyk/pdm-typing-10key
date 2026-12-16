@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=39">
 </head>
 <body data-page="assessment">
   <main class="page-shell assessment-shell">
@@ -17,44 +17,49 @@
           <p class="eyebrow">CANDIDATE ASSESSMENT</p>
           <h1>PDM Assessment</h1>
           <p class="creator-credit">Created by: Richiel Caña</p>
-          <p class="subheading">Please read the comprehension passages carefully and type your answers manually. Pasting answers is disabled.</p>
         </div>
         <div class="assessment-header-tools">
-          <div class="timer-group"><span>Time left</span><time id="assessmentTimer" class="timer-display" role="timer" aria-label="Time remaining">35:00</time></div>
+          <div class="timer-group">
+            <span>Time left</span>
+            <time id="assessmentTimer" class="timer-display" role="timer" aria-label="Time remaining">35:00</time>
+            <div id="timeReminder" class="time-reminder" role="status" aria-live="polite" hidden>
+              <p id="timeReminderMessage"></p>
+              <button id="dismissTimeReminder" type="button" aria-label="Dismiss time reminder">×</button>
+            </div>
+          </div>
           <div class="candidate-chip"><span id="candidateName"></span><a href="candidate.html">Change</a><button id="logoutButton" type="button">Log out</button></div>
         </div>
       </header>
-      <div class="assessment-notice"><strong>36 points total</strong><span>Passing score: 31 points (85%). Dates should use MM/DD/YYYY unless the question requests otherwise.</span></div>
+      <div class="assessment-instruction-banner" role="note">
+        <p><strong>Read each comprehension passage carefully and answer the questions based on the information and rules provided.</strong></p>
+        <p><strong>Note:</strong> <mark>Use MM/DD/YYYY for all dates.</mark></p>
+      </div>
     </div>
     <form id="assessmentForm">
       <section class="question-section">
         <div class="section-title"><span>01</span><div class="assessment-passage">
-          <h2>Passage:</h2>
-          <p>Dr. John Kennedy and Dr. S. V. Kumar are exchanging offices. The changeover will take place on <strong>January 1, 2017</strong>. Please update your system on <strong>December 31, 2016</strong> to reflect the following changes:</p>
-          <ul>
-            <li>Dr. S. V. Kumar will be moving <strong>out of</strong> the address <strong>12th Main St, Newark, NY 10001.</strong></li>
-            <li>Dr. John Kennedy will be moving <strong>out of</strong> the address <strong>123rd Jackson Blvd, Jersey City, NJ 07220.</strong></li>
-            <li>They will continue using the same billing address: <strong>P.O. Box 1234, New York, NY 10001.</strong></li>
-            <li>Please ensure that your website reflects these changes.</li>
-            <li>Until <strong>December 31, 2016</strong>, Dr. John Kennedy can be reached at <strong>748-784-1245</strong>, and Dr. S. V. Kumar can be reached at <strong>800-784-1248</strong>.</li>
-            <li>On <strong>January 1, 2017</strong>, they will exchange phone numbers.</li>
-          </ul>
+          <p>Dr. John Kennedy and Dr. S. V. Kumar are exchanging offices. The changeover is scheduled to take place on 01/01/2017. Please update your system on 12/31/2016 to reflect the following changes:</p>
+          <p>Dr. S. V. Kumar will be working at 12th Main St, Newark, NY 10001, and Dr. John Kennedy will be working at 123rd Jackson Blvd, Jersey City, NJ 07220.</p>
+          <p>Both doctors will continue using their existing billing address: P.O. Box 1234, New York, NY 10001.</p>
+          <p>Please ensure that your website reflects the following contact information: Until 12/31/2016, Dr. John Kennedy can be reached at 748-784-1245, and Dr. S. V. Kumar can be reached at 800-784-1248. On 01/01/2017, they will exchange phone numbers.</p>
         </div><b>6 Marks</b></div>
         <div class="question-grid single-column">
-          <label class="question"><span><b>a.</b> What is Dr. S.V. Kumar’s office address as of December 13, 2016?</span><input data-answer="q1a" type="text" autocomplete="off" required></label>
-          <label class="question"><span><b>b.</b> What is Dr. S.V. Kumar’s phone number as of January 6, 2017?</span><input data-answer="q1b" type="text" autocomplete="off" required></label>
-          <label class="question"><span><b>c.</b> What is Dr. John Kennedy’s address as of January 8, 2017?</span><input data-answer="q1c" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>a.</b> What is Dr. S.V. Kumar’s office address as of 12/13/2016?</span><input data-answer="q1a" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>b.</b> What is Dr. S.V. Kumar’s phone number as of 01/06/2017?</span><input data-answer="q1b" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>c.</b> What is Dr. John Kennedy’s address as of 01/08/2017?</span><input data-answer="q1c" type="text" autocomplete="off" required></label>
           <label class="question"><span><b>d.</b> Who is Dr. John Kennedy replacing?</span><input data-answer="q1d" type="text" autocomplete="off" required></label>
-          <label class="question"><span><b>e.</b> Who will use 748-784-1245 starting January 1?</span><input data-answer="q1e" type="text" autocomplete="off" required></label>
-          <label class="question"><span><b>f.</b> Who will use 800-784-1248 on December 14?</span><input data-answer="q1f" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>e.</b> On 01/01/2017, to whom will the phone number 748-784-1245 belong?</span><input data-answer="q1e" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>f.</b> On 12/14/2016, to whom does the phone number 800-784-1248 belong?</span><input data-answer="q1f" type="text" autocomplete="off" required></label>
         </div>
       </section>
 
+
       <section class="question-section">
         <div class="section-title"><span>02</span><div class="assessment-passage">
-          <h2>Revised:</h2>
-          <p>Dr. Baldwin purchased Dr. Stosich’s practice on <strong>January 2, 2017</strong>. The bill of sale is included as part of the return of information. Dr. Stosich has remained an employee of the practice. <strong>Zimbi Dental</strong> is the new name of the practice. Dr. Baldwin has acquired a new Tax Identification Number (TIN) for the practice, <strong>526879562</strong>. The practice’s NPI number is <strong>1821260555</strong>. Dr. Baldwin also owns a separate practice in <strong>Blackfoot, Idaho.</strong> There are no shared location numbers, tax IDs, or billing information associated with these two practices.</p>
-          <p><strong>Zimbi Dental</strong><br>1400 E. 17th street<br>Idaho Falls, Idaho, 83404<br>208-522-8061</p>
+          <p>Dr. Baldwin purchased Dr. Stosich’s practice on 01/02/2017. The bill of sale was included in the submitted information. Dr. Stosich remains an employee of the practice.</p>
+          <p>Zimbi Dental is the new name of the practice. Dr. Baldwin obtained a new Tax Identification Number (TIN) for this practice: 526879562. The National Provider Identifier (NPI) for this practice is 1821260555.</p>
+          <p>Dr. Baldwin owns a separate practice in Blackfoot, Idaho. There are no shared location numbers, Tax IDs, or billing information between these two practices.</p>
+          <p>Zimbi Dental<br>1400 E. 17th Street<br>Idaho Falls, ID 83404<br>208-522-8061</p>
         </div><b>5 Marks</b></div>
         <div class="question-grid single-column">
           <div class="question">
@@ -64,55 +69,53 @@
           </div>
           <label class="question"><span><b>b.</b> What is the phone # for Zimbi Dental?</span><input data-answer="q2b" type="text" autocomplete="off" required></label>
           <label class="question"><span><b>c.</b> What is the new name of Dr. Stosich’s practice?</span><input data-answer="q2c" type="text" autocomplete="off" required></label>
-          <label class="question"><span><b>d.</b> Where will Dr. Stosich be practicing from January 2, 2017 onwards?</span><input data-answer="q2d" type="text" autocomplete="off" required></label>
-          <label class="question"><span><b>e.</b> TIN # 526879562 is the TIN number for which practice?</span><input data-answer="q2e" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>d.</b> Where will Dr. Stosich be practicing from 01/02/2017 onwards?</span><input data-answer="q2d" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>e.</b> Which practice is associated with TIN 526879562?</span><input data-answer="q2e" type="text" autocomplete="off" required></label>
         </div>
       </section>
 
       <section class="question-section">
-        <div class="section-title"><span>03</span><div><h2>To whom so ever it may concern,</h2><p>Effective 01/01/2017, Dr. Damion Williams will work out of our 1145 Rinehart Rd, Sanford, FL, 32771 office.<br><br>Thank you. If you have any questions, feel free to call us at 407-330-4074.</p></div><b>1 Mark</b></div>
-        <label class="question compact-question"><span><b>a)</b> Effective 01/01/2017, Dr. Damion Williams’ office address is 1145 Rinehart Rd, Sanford, FL, 32771</span><select data-answer="q3" required><option value="">Choose one</option><option>True</option><option>False</option></select></label>
+        <div class="section-title"><span>03</span><div><h2>To Whom It May Concern:</h2><p>Effective 01/01/2017, Dr. Damion Williams will be working at our office located at 1145 Rinehart Rd, Sanford, FL 32771.<br><br>Thank you. If you have any questions, please feel free to contact us at 407-330-4074.</p></div><b>1 Mark</b></div>
+        <div class="question-grid single-column">
+          <label class="question compact-question"><span><b>a.</b> Effective 01/01/2017, Dr. Damion Williams’ office address is 1145 Rinehart Rd, Sanford, FL 32771.</span><select data-answer="q3" required><option value="">Choose one</option><option>True</option><option>False</option></select></label>
+        </div>
       </section>
 
       <section class="question-section">
-        <div class="section-title"><span>04</span><div><h2></h2><p>Upon receiving claim payment in my office, I realized that you have our dentist's name and address incorrect. The correct information is Marc R Chapkis DMD practicing from 425, South Avalon Park Blvd, Suite 500, Orlando, Florida-32828, under Tax ID 820885757. Dr. Marc R Chapkis should be the ONLY dentist linked to this Tax ID and solely from the location listed above. He no longer practices from 6415 South Chickasaw Trail, Orlando, Florida-32829 as of May 1, 2017, and Dr. Michael Morra should NOT be linked to our new Tax ID 820885757 at all. The whole purpose of obtaining this new Tax ID# was because they split the practices and partnership. Our old Tax ID# 270080079 that both doctors participated under and they worked from both locations. This is no longer the case as of 5/1/2017. Attached is the incorrect letter I received. Please fix ASAP.<br><br>Please contact me either on phone or email and discuss the corrections so that I know they are properly updated. Phone number is 4072499292 or email is Avalon@dentistryoforlondo.com.</p></div><b>4 Marks</b></div>
+        <div class="section-title"><span>04</span><div><p>Upon receiving the claim payment at my office, I noticed that our dentist’s name and address were recorded incorrectly.</p><p>The correct information is Marc R. Chapkis, DMD, practicing at 425 South Avalon Park Blvd, Suite 500, Orlando, Florida 32828, under Tax ID 820885757.</p><p>Dr. Marc R. Chapkis should be the only dentist associated with this Tax ID and should practice exclusively at the address listed above.</p><p>Effective 05/01/2017, he no longer practices at 6415 South Chickasaw Trail, Orlando, Florida 32829. Dr. Michael Morra should not be associated with our new Tax ID 820885757.</p><p>The new Tax ID was obtained because the doctors separated their practices and partnership. Both doctors previously practiced at both locations under Tax ID 270080079. Effective 05/01/2017, Dr. Marc R. Chapkis began practicing exclusively at the new location under Tax ID 820885757.</p><p>Attached is the incorrect letter I received. Please make the necessary corrections as soon as possible.<br>Please contact me by phone or email to discuss the corrections and confirm that the information has been properly updated.</p><p>Phone Number: 407-249-9292<br>Email: Avalon@dentistryoforlondo.com</p></div><b>4 Marks</b></div>
         <div class="question-grid single-column">
           <div class="question">
-            <span><b>a.</b> What is the correct address and Tax ID for Dr Marc R Chapkis?</span>
+            <span><b>a.</b> What are the correct practice address and Tax ID for Dr. Marc R. Chapkis?</span>
             <label class="answer-part"><span>Address (0.5 point)</span><input data-answer="q4aAddress" data-weight="0.5" type="text" autocomplete="off" required></label>
             <label class="answer-part"><span>Tax ID (0.5 point)</span><input data-answer="q4aTaxId" data-weight="0.5" type="text" inputmode="numeric" autocomplete="off" required></label>
           </div>
           <div class="question">
-            <span><b>b.</b> What is the practice address and Tax ID for Dr. Michael Morra from May 1, 2017 onwards?</span>
+            <span><b>b.</b> What are Dr. Michael Morra’s practice address and Tax ID as of 05/01/2017?</span>
             <label class="answer-part"><span>Address (0.5 point)</span><input data-answer="q4bAddress" data-weight="0.5" type="text" autocomplete="off" required></label>
             <label class="answer-part"><span>Tax ID (0.5 point)</span><input data-answer="q4bTaxId" data-weight="0.5" type="text" inputmode="numeric" autocomplete="off" required></label>
           </div>
-          <label class="question"><span><b>c.</b> What is the reason for creating new tax ID?</span><input data-answer="q4c" type="text" autocomplete="off" required></label>
-          <label class="question"><span><b>d.</b> What is the effective date for Dr. Marc R Chapkis’s correct address?</span><input data-answer="q4d" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+          <label class="question"><span><b>c.</b> What is the reason for obtaining a new Tax ID?</span><input data-answer="q4c" type="text" autocomplete="off" required></label>
+          <label class="question"><span><b>d.</b> What is the effective date of Dr. Marc R. Chapkis’s correct practice address?</span><input data-answer="q4d" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
         </div>
       </section>
 
       <section class="question-section credentialing-section">
         <div class="section-title"><span>05</span><b>8 Marks</b></div>
         <div class="credentialing-context">
-          <h2>Based on the instructions given below, fill the columns below with the appropriate Initial Credentialing date, Last Credentialing date &amp; Next Credentialing date. (For the below the date format is MM/DD/YYYY)</h2>
+          <h2>Based on the instructions below, fill in the columns with the appropriate Initial Credentialing Date, Last Credentialing Date, and Next Credentialing Date.</h2>
+          <p><strong>Note:</strong> Use MM/DD/YYYY for all dates.</p>
           <div class="rule-list">
-            <strong>Rules:</strong>
+            <strong>If Column A indicates “Initial”:</strong>
             <ul>
-              <li>If column A has Initials:
-                <ol>
-                  <li>Populate the Date in Column B under Initial Credentialing Date</li>
-                  <li>Users will not populate any date from Column C for the Last Credentialing Date this will be blank</li>
-                  <li>For the Next Credentialing Date user will not populate the date in Column D users will have to manually calculate 2 years and 6 months from Column B.</li>
-                </ol>
-              </li>
-              <li>If column A has Reappointment:
-                <ol>
-                  <li>Bypass any Dates found in Column B. Initial Credentialing Date this will be blank</li>
-                  <li>User will take the Dates found in Column C and this will be populated as the Last Credentialing Date</li>
-                  <li>User will manually calculate the Next Credentialing Date as 2 years 6 months from the Date in Column C.</li>
-                </ol>
-              </li>
+              <li>Enter the date from Column B under Initial Credentialing Date.</li>
+              <li>Leave Last Credentialing Date blank. Do not use the date from Column C.</li>
+              <li>For Next Credentialing Date, do not use the date from Column D. Instead, manually calculate 2 years and 6 months from the date in Column B.</li>
+            </ul>
+            <strong>If Column A indicates “Reappointment”:</strong>
+            <ul>
+              <li>Disregard the date in Column B and leave Initial Credentialing Date blank.</li>
+              <li>Enter the date from Column C under Last Credentialing Date.</li>
+              <li>Manually calculate Next Credentialing Date by adding 2 years and 6 months to the date in Column C.</li>
             </ul>
           </div>
         </div>
@@ -120,12 +123,12 @@
           <strong class="credentialing-table-instruction">Please fill below table according to the rules stated above</strong>
           <div class="table-wrap">
             <table class="answer-table">
-              <thead><tr><th>A</th><th>B<br>MM/DD/YY</th><th>C<br>MM/DD/YY</th><th>D<br>MM/DD/YY</th><th>Initial Credentialing Date<br>MM/DD/YY</th><th>Last Credentialing Date<br>MM/DD/YY</th><th>Next Credentialing Date<br>MM/DD/YY</th></tr></thead>
+              <thead><tr><th>A</th><th>B<br>MM/DD/YYYY</th><th>C<br>MM/DD/YYYY</th><th>D<br>MM/DD/YYYY</th><th>Initial Credentialing Date<br>MM/DD/YYYY</th><th>Last Credentialing Date<br>MM/DD/YYYY</th><th>Next Credentialing Date<br>MM/DD/YYYY</th></tr></thead>
               <tbody>
-                <tr><th>Initial</th><td>05/20/10</td><td>05/20/10</td><td>05/20/13</td><td><input data-answer="q5r1initial" aria-label="Row 1 initial credentialing date" placeholder="MM/DD/YY" required></td><td class="blank-answer"> </td><td><input data-answer="q5r1next" aria-label="Row 1 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
-                <tr><th>Initial</th><td>08/19/10</td><td>05/20/10</td><td>08/23/13</td><td><input data-answer="q5r2initial" aria-label="Row 2 initial credentialing date" placeholder="MM/DD/YY" required></td><td class="blank-answer"> </td><td><input data-answer="q5r2next" aria-label="Row 2 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
-                <tr><th>Reappointment</th><td>04/01/95</td><td>05/20/10</td><td>05/20/13</td><td class="blank-answer"> </td><td><input data-answer="q5r3last" aria-label="Row 3 last credentialing date" placeholder="MM/DD/YY" required></td><td><input data-answer="q5r3next" aria-label="Row 3 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
-                <tr><th>Reappointment</th><td>08/01/95</td><td>08/23/10</td><td>08/23/13</td><td class="blank-answer"> </td><td><input data-answer="q5r4last" aria-label="Row 4 last credentialing date" placeholder="MM/DD/YY" required></td><td><input data-answer="q5r4next" aria-label="Row 4 next credentialing date" placeholder="MM/DD/YY" required></td></tr>
+                <tr><th>Initial</th><td>05/20/2010</td><td>05/20/2010</td><td>05/20/2013</td><td><input data-answer="q5r1initial" aria-label="Row 1 initial credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" required></td><td><input data-answer="q5r1last" data-ungraded="true" aria-label="Row 1 last credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY"></td><td><input data-answer="q5r1next" aria-label="Row 1 next credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" required></td></tr>
+                <tr><th>Initial</th><td>08/19/2010</td><td>05/20/2010</td><td>08/23/2013</td><td><input data-answer="q5r2initial" aria-label="Row 2 initial credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" required></td><td><input data-answer="q5r2last" data-ungraded="true" aria-label="Row 2 last credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY"></td><td><input data-answer="q5r2next" aria-label="Row 2 next credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" required></td></tr>
+                <tr><th>Reappointment</th><td>04/01/1995</td><td>05/20/2010</td><td>05/20/2013</td><td><input data-answer="q5r3initial" data-ungraded="true" aria-label="Row 3 initial credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY"></td><td><input data-answer="q5r3last" aria-label="Row 3 last credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" required></td><td><input data-answer="q5r3next" aria-label="Row 3 next credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" required></td></tr>
+                <tr><th>Reappointment</th><td>08/01/1995</td><td>08/23/2010</td><td>08/23/2013</td><td><input data-answer="q5r4initial" data-ungraded="true" aria-label="Row 4 initial credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY"></td><td><input data-answer="q5r4last" aria-label="Row 4 last credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" required></td><td><input data-answer="q5r4next" aria-label="Row 4 next credentialing date" type="text" inputmode="numeric" maxlength="10" placeholder="MM/DD/YYYY" required></td></tr>
               </tbody>
             </table>
           </div>
@@ -136,19 +139,25 @@
         <div class="section-title"><span>06</span><b>2 Marks</b></div>
         <div class="scenario-context">
           <h2>Rules:</h2>
-          <p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY</p>
+          <ul>
+            <li>A request with a past effective date within 60 days of the file or correspondence received date can be honored. If no effective date is provided, use the correspondence date as the effective or termination date.</li>
+            <li>If the requested past effective date exceeds the 60-day allowance, use the correspondence received date as the effective or termination date.</li>
+            <li>The address effective or termination date must be on or after the contract effective date. If the requested effective date is before the contract effective date, use the contract effective date.</li>
+            <li>If adding a new location and terminating an existing location, the termination date should be one day before the new address effective date.</li>
+          </ul>
+          <p><strong>Note:</strong> Use MM/DD/YYYY for all dates.</p>
         </div>
         <div class="question-grid single-column">
           <div class="scenario-question-group" data-scenario-group>
             <div class="education-scenarios">
-              <p><strong>Scenario:</strong> Request received from Doctor Dr. Abdul Sammy states term the Current address 123 Main st Ave Ste 1, New York, NY, 10004 Ph. # number 9962510620 and add new address 234 cross St Ave Ste 1, Newyork, NY, 10004. Effective from 01st April 2017.</p>
+              <p><strong>Scenario:</strong> A request was received from Dr. Abdul Sammy to terminate his current address at 123 Main St Ave, Ste 1, New York, NY 10004, with phone number 996-251-0620, and add a new address at 234 Cross St Ave, Ste 1, New York, NY 10004, effective 04/01/2017.</p>
             </div>
             <div class="question">
-              <span><b>a)</b> What is the term date for the old address and effective date for the new address?</span>
+              <span><b>a.</b> What is the termination date of the old address and the effective date of the new address?</span>
               <label class="answer-part"><span>Term date (0.5 point)</span><input data-answer="q6aTermDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
               <label class="answer-part"><span>Effective date (0.5 point)</span><input data-answer="q6aEffectiveDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
             </div>
-            <label class="question"><span><b>b)</b> What would be the phone number from April 1st, 2017, onwards?</span><input data-answer="q6b" type="text" autocomplete="off" required></label>
+            <label class="question"><span><b>b.</b> What is the phone number provided for the new address effective 04/01/2017?</span><input data-answer="q6b" type="text" autocomplete="off" required></label>
           </div>
         </div>
       </section>
@@ -157,60 +166,103 @@
         <div class="section-title"><span>07</span><b>2 Marks</b></div>
         <div class="scenario-context">
           <h2>Rules:</h2>
-          <p>A request with a “past effective date” that is within 60 days from the received date of the file/Correspondence can be honored. If effective date is not given by the doctor/clinic please consider date of correspondence as the effective/term date.<br><br>Address effective/term date must be ON OR AFTER the contract effective date. If requested effective date is before the contract effective date, then use the contract effective date.<br><br>If the request is to add a new location and term an old location then the term date should be 1 day prior to the new address effective date.<br><br>Note: Date format is in MM/DD/YYYY</p>
+          <ul>
+            <li>A request with a past effective date within 60 days of the file or correspondence received date can be honored. If no effective date is provided, use the correspondence date as the effective or termination date.</li>
+            <li>If the requested past effective date exceeds the 60-day allowance, use the correspondence received date as the effective or termination date.</li>
+            <li>The address effective or termination date must be on or after the contract effective date. If the requested effective date is before the contract effective date, use the contract effective date.</li>
+            <li>If adding a new location and terminating an existing location, the termination date should be one day before the new address effective date.</li>
+            <li>Note: Use MM/DD/YYYY for all dates.</li>
+          </ul>
         </div>
         <div class="question-grid single-column">
           <div class="scenario-question-group" data-scenario-group>
             <div class="education-scenarios">
-              <p><strong>Scenario:</strong> Request is received from provider Dr. Cathy Anderson to term present address 100 Main St Ave Ste 201, New York, NY, 10001 effective 31st Dec 2015, provider will accept new patients only on Saturdays and with prior appointment on alternate Sundays. Correspondence from the doctor was received on 1st March 2016.</p>
+              <p><strong>Scenario:</strong> A request was received from Dr. Cathy Anderson to terminate her current address at 100 Main St Ave, Ste 201, New York, NY 10001, effective 12/31/2015. The provider accepts new patients only on Saturdays and alternate Sundays with prior appointments. The correspondence from the doctor was received on 03/01/2016.</p>
             </div>
-            <label class="question"><span><b>a)</b> What is the address term date for Dr. Anderson?</span><input data-answer="q7a" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
-            <label class="question"><span><b>b)</b> One of the new patients wants to get treatment on Thursday. What would be the response from the provider office?</span><input data-answer="q7b" type="text" autocomplete="off" required></label>
+            <label class="question"><span><b>a.</b> What is the address termination date for Dr. Anderson?</span><input data-answer="q7a" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+            <label class="question"><span><b>b.</b> A new patient wants to schedule an appointment on Thursday. What should the provider’s office advise?</span><input data-answer="q7b" type="text" autocomplete="off" required></label>
           </div>
         </div>
       </section>
 
       <section class="question-section education-section">
-        <div class="section-title"><span>08</span><b>8 Marks</b></div>
+        <div class="section-title"><span>08</span><b>2 Marks</b></div>
         <div class="education-context">
-          <h2>Rules:</h2>
-          <p>If no start date is given but a completion date is given, then Start date will be defaulted to 09/01 (MM/DD) and 4 years before completion date.<br><br>If completed year is given and no month or day is given then Default to 06/15 (MM/DD) of the year given.<br><br>If only Month and Year is given for both Start and Completion year, then “start date” to be defaulted to 01(DD) and “Completion date” to be defaulted to 15” (DD).<br><br>Note: Date format is in MM/DD/YYYY</p>
+          <h2>Rules for Scenarios 8-10:</h2>
+          <ul>
+            <li>If no education start date is provided but a completion date is given, the start date defaults to 09/01 (MM/DD), four years before the completion year.</li>
+            <li>If only the completion year is provided, with no month or day, the completion date defaults to 06/15 (MM/DD) of the given year.</li>
+            <li>If only the month and year are provided for both the start and completion dates, the start day defaults to the 1st, and the completion day defaults to the 15th.</li>
+            <li><strong>Note:</strong> Use MM/DD/YYYY for all dates.</li>
+          </ul>
         </div>
         <div class="question-grid single-column">
           <div class="scenario-question-group" data-scenario-group>
             <div class="education-scenarios">
-              <p><strong>A)</strong> Dr. Yu Sung studied at Nippon Medical School from 07/1996 (MM/YYYY) to 08/2000 (MM/YYYY) and started treating patients at 4358 southwest parkway, Arlington, TX, 76011 from 01/01/2012 (MM/DD/YYYY).</p>
+              <p>Dr. Yu Sung studied at Nippon Medical School from 07/1996 to 08/2000 (MM/YYYY) and began treating patients at 4358 Southwest Parkway, Arlington, TX 76011, on 01/01/2012.</p>
             </div>
-            <label class="question"><span><b>a.</b> What would be the education completed date and month for Dr. Yu Sung (MM/DD/YYYY)?</span><input data-answer="q8a" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+            <label class="question"><span><b>a.</b> What is Dr. Yu Sung’s education completion date?</span><input data-answer="q8a" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
             <div class="question">
-              <span><b>b.</b> What would be the education start and completed date for Dr. Yu Sung?</span>
+              <span><b>b.</b> What are Dr. Yu Sung’s education start and completion dates?</span>
               <div class="answer-pair">
                 <label class="answer-part"><span>Start date (0.5 point)</span><input data-answer="q8bStartDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
                 <label class="answer-part"><span>Completion date (0.5 point)</span><input data-answer="q8bEndDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="question-section education-section">
+        <div class="section-title"><span>09</span><b>3 Marks</b></div>
+        <div class="education-context">
+          <h2>Rules for Scenarios 8-10:</h2>
+          <ul>
+            <li>If no education start date is provided but a completion date is given, the start date defaults to 09/01 (MM/DD), four years before the completion year.</li>
+            <li>If only the completion year is provided, with no month or day, the completion date defaults to 06/15 (MM/DD) of the given year.</li>
+            <li>If only the month and year are provided for both the start and completion dates, the start day defaults to the 1st, and the completion day defaults to the 15th.</li>
+            <li><strong>Note:</strong> Use MM/DD/YYYY for all dates.</li>
+          </ul>
+        </div>
+        <div class="question-grid single-column">
           <div class="scenario-question-group" data-scenario-group>
             <div class="education-scenarios">
-              <p><strong>B)</strong> Dr. Shumaila Khan studied at University of Karachi and completed her studies on 09/12/2014 and started practicing at 18897 Colima Rd, Ste A, Rowland Heights, CA 91748 from 01/01/2016, she started seeing patients on weekends with prior appointments. Languages spoken by her staff are Spanish, English and French and languages spoken by doctor are Hindi, Urdu and English with interpreter on site.</p>
+              <p>Dr. Shumaila Khan studied at the University of Karachi and completed her studies on 09/12/2014. She began practicing at 18897 Colima Rd, Ste A, Rowland Heights, CA 91748, on 01/01/2016.</p>
+              <p>She began seeing patients on weekends with prior appointments. Her staff speaks Spanish, English, and French, while Dr. Khan speaks Hindi, Urdu, and English. An interpreter is also available on-site.</p>
             </div>
-            <label class="question"><span><b>c.</b> From which date is Dr. Shumaila Khan practicing in California?</span><input data-answer="q8c" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+            <label class="question"><span><b>a.</b> On what date did Dr. Shumaila Khan begin practicing in California?</span><input data-answer="q9a" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
             <div class="question">
-              <span><b>d.</b> What would be the education start and completion date for the doctor?</span>
+              <span><b>b.</b> What are Dr. Shumaila Khan’s education start and completion dates?</span>
               <div class="answer-pair">
-                <label class="answer-part"><span>Start date (0.5 point)</span><input data-answer="q8dStartDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
-                <label class="answer-part"><span>Completion date (0.5 point)</span><input data-answer="q8dEndDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+                <label class="answer-part"><span>Start date (0.5 point)</span><input data-answer="q9bStartDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+                <label class="answer-part"><span>Completion date (0.5 point)</span><input data-answer="q9bEndDate" data-weight="0.5" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
               </div>
             </div>
-            <label class="question"><span><b>e.</b> Mention the languages spoken by Dr. Shumaila Khan at the current practice</span><input data-answer="q8e" type="text" autocomplete="off" required></label>
+            <label class="question"><span><b>c.</b> Aside from English, what languages does Dr. Shumaila Khan speak at her current practice?</span><input data-answer="q9c" type="text" autocomplete="off" required></label>
           </div>
+        </div>
+      </section>
+
+      <section class="question-section education-section">
+        <div class="section-title"><span>10</span><b>3 Marks</b></div>
+        <div class="education-context">
+          <h2>Rules for Scenarios 8-10:</h2>
+          <ul>
+            <li>If no education start date is provided but a completion date is given, the start date defaults to 09/01 (MM/DD), four years before the completion year.</li>
+            <li>If only the completion year is provided, with no month or day, the completion date defaults to 06/15 (MM/DD) of the given year.</li>
+            <li>If only the month and year are provided for both the start and completion dates, the start day defaults to the 1st, and the completion day defaults to the 15th.</li>
+            <li><strong>Note:</strong> Use MM/DD/YYYY for all dates.</li>
+          </ul>
+        </div>
+        <div class="question-grid single-column">
           <div class="scenario-question-group" data-scenario-group>
             <div class="education-scenarios">
-              <p><strong>C)</strong> Dr. Jain George Panattil studied at University of Cochin and completed on 2006 and started practicing at 13568 US highway, NY, 10005 and he is associated with Olean pediatric Hospital as a pediatrician and sees patients with age limit of 0-5 years</p>
+              <p>Dr. Jain George Panattil studied at the University of Cochin and completed his studies in 2006.</p>
+              <p>He began practicing at 13568 US Highway, NY 10005, and is affiliated with Olean Pediatric Hospital as a pediatrician. He treats patients aged 0–5 years.</p>
             </div>
-            <label class="question"><span><b>f.</b> What would be the start year of education for Dr. Jain George Panattil? (YYYY)</span><input data-answer="q8f" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="off" required></label>
-            <label class="question"><span><b>g.</b> What would be the education completion date for Dr. Jain George Panattil?</span><input data-answer="q8g" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
-            <label class="question"><span><b>h.</b> Amanda would like to take her 8 year old daughter for flu vaccination. Which address should she take her to?</span><input data-answer="q8h" type="text" autocomplete="off" required></label>
+            <label class="question"><span><b>a.</b> What is the education start year for Dr. Jain George Panattil?</span><input data-answer="q10a" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="off" required></label>
+            <label class="question"><span><b>b.</b> What is Dr. Jain George Panattil’s education completion date (MM/DD/YYYY)?</span><input data-answer="q10b" type="text" placeholder="MM/DD/YYYY" autocomplete="off" required></label>
+            <label class="question"><span><b>c.</b> Amanda would like to take her 8-year-old daughter for a flu vaccination. Can Dr. Jain George Panattil accommodate her daughter? Why or why not?</span><input data-answer="q10c" type="text" autocomplete="off" required></label>
           </div>
         </div>
       </section>
@@ -240,6 +292,6 @@
       <button id="assessmentAwayContinue" class="button button-primary" type="button">OK, continue assessment</button>
     </section>
   </div>
-  <script type="module" src="app.js?v=61"></script>
+  <script type="module" src="app.js?v=69"></script>
 </body>
 </html>

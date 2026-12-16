@@ -60,14 +60,14 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q4bTaxId: [['270080079']],
     q4c: [['split', 'practice', 'partnership'], ['split', 'practices', 'partnership']],
     q4d: [['05 01 2017'], ['may 1 2017'], ['may 01 2017']],
-    q5r1initial: [['05 20 10'], ['05 20 2010']],
-    q5r1next: [['11 20 12'], ['11 20 2012']],
-    q5r2initial: [['08 19 10'], ['08 19 2010']],
-    q5r2next: [['02 19 13'], ['02 19 2013']],
-    q5r3last: [['05 20 10'], ['05 20 2010']],
-    q5r3next: [['11 20 12'], ['11 20 2012']],
-    q5r4last: [['08 23 10'], ['08 23 2010']],
-    q5r4next: [['02 23 13'], ['02 23 2013']],
+    q5r1initial: [['05 20 2010'], ['05 20 10']],
+    q5r1next: [['11 20 2012'], ['11 20 12']],
+    q5r2initial: [['08 19 2010'], ['08 19 10']],
+    q5r2next: [['02 19 2013'], ['02 19 13']],
+    q5r3last: [['05 20 2010'], ['05 20 10']],
+    q5r3next: [['11 20 2012'], ['11 20 12']],
+    q5r4last: [['08 23 2010'], ['08 23 10']],
+    q5r4next: [['02 23 2013'], ['02 23 13']],
     q6aTermDate: [['03 31 2017'], ['march 31 2017'], ['31st march 2017']],
     q6aEffectiveDate: [['04 01 2017'], ['april 1 2017'], ['1st april 2017']],
     q6b: [['no phone'], ['no phone number'], ['no number'], ['not provided']],
@@ -75,23 +75,15 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q8a: [['08 15 2000'], ['august 15 2000']],
     q8bStartDate: [['07 01 1996'], ['july 1 1996']],
     q8bEndDate: [['08 15 2000'], ['august 15 2000']],
-    q8c: [['01 01 2016'], ['january 1 2016']],
-    q8dStartDate: [['09 01 2010'], ['september 1 2010']],
-    q8dEndDate: [['09 12 2014'], ['september 12 2014']],
-    q8f: [['2002']],
-    q8g: [['06 15 2006'], ['june 15 2006']],
-    q8h: [
-      ['age limit', '0 5'],
-      ['age limit', '0 to 5'],
-      ['age limit'],
-      ['0 5'],
-      ['0 to 5'],
-      ['cannot', '8 year']
-    ]
+    q9a: [['01 01 2016'], ['january 1 2016']],
+    q9bStartDate: [['09 01 2010'], ['september 1 2010']],
+    q9bEndDate: [['09 12 2014'], ['september 12 2014']],
+    q9c: [['hindi', 'urdu'], ['hindi urdu'], ['hindi and urdu']],
+    q10a: [['2002']],
+    q10b: [['06 15 2006'], ['june 15 2006']],
+    q10c: [['no', '0 5'], ['no', '0 to 5'], ['no', 'age limit'], ['cannot', '8 year']]
   };
-  const exactAnswerVariants = {
-    q8e: ['hindi and urdu', 'hindi urdu']
-  };
+  const exactAnswerVariants = {};
 
   const correctAnswers = {
     q1a: '123rd Jackson Blvd, Jersey City, NJ 07220',
@@ -101,10 +93,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q1e: 'Dr. S.V. Kumar',
     q1f: 'Dr. S.V. Kumar',
     q2aBuyer: 'Dr. Baldwin',
-    q2aDate: 'January 2, 2017',
+    q2aDate: '01/02/2017',
     q2b: '208-522-8061',
     q2c: 'Zimbi Dental',
-    q2d: 'Zimbi Dental',
+    q2d: 'Zimbi Dental, 1400 E. 17th Street, Idaho Falls, ID 83404',
     q2e: 'Zimbi Dental',
     q3: 'True',
     q4aAddress: '425 South Avalon Park Blvd, Suite 500, Orlando, FL 32828',
@@ -113,14 +105,14 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q4bTaxId: '270080079',
     q4c: 'The doctors split their practices and partnership.',
     q4d: '05/01/2017',
-    q5r1initial: '05/20/10',
-    q5r1next: '11/20/12',
-    q5r2initial: '08/19/10',
-    q5r2next: '02/19/13',
-    q5r3last: '05/20/10',
-    q5r3next: '11/20/12',
-    q5r4last: '08/23/10',
-    q5r4next: '02/23/13',
+    q5r1initial: '05/20/2010',
+    q5r1next: '11/20/2012',
+    q5r2initial: '08/19/2010',
+    q5r2next: '02/19/2013',
+    q5r3last: '05/20/2010',
+    q5r3next: '11/20/2012',
+    q5r4last: '08/23/2010',
+    q5r4next: '02/23/2013',
     q6aTermDate: '03/31/2017',
     q6aEffectiveDate: '04/01/2017',
     q6b: 'No phone number is provided.',
@@ -129,13 +121,13 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q8a: '08/15/2000',
     q8bStartDate: '07/01/1996',
     q8bEndDate: '08/15/2000',
-    q8c: '01/01/2016',
-    q8dStartDate: '09/01/2010',
-    q8dEndDate: '09/12/2014',
-    q8e: 'Hindi and Urdu',
-    q8f: '2002',
-    q8g: '06/15/2006',
-    q8h: 'No address; Dr. Panattil sees patients ages 0-5, not age 8.'
+    q9a: '01/01/2016',
+    q9bStartDate: '09/01/2010',
+    q9bEndDate: '09/12/2014',
+    q9c: 'Hindi and Urdu',
+    q10a: '2002',
+    q10b: '06/15/2006',
+    q10c: 'No, because the patient age limit is 0–5 years.'
   };
 
   function readResults() {
@@ -333,9 +325,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           if (!item || item.correct !== false) return item;
           const answerId = item.answerId
             || (sectionIndex === 3 && itemIndex === 2 ? 'q4bAddress' : '')
-            || (sectionIndex === 6 && itemIndex === 1 ? 'q7b' : '')
-            || (sectionIndex === 7 && itemIndex === 6 ? 'q8e' : '');
-          if (answerId !== 'q4bAddress' && answerId !== 'q7b' && answerId !== 'q8e') return item;
+            || (sectionIndex === 6 && itemIndex === 1 ? 'q7b' : '');
+          if (answerId !== 'q4bAddress' && answerId !== 'q7b') return item;
           if (!isCorrect(answerId, item.answer)) return item;
           scoreIncrease += answerId === 'q4bAddress' ? 0.5 : 1;
           return { ...item, correct: true, correctAnswer: correctAnswers[answerId] };
@@ -582,7 +573,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const renderCorrectAnswer = (item, fallbackAnswerId) => {
       if (item.correct !== false) return '';
       const answerId = item.answerId || fallbackAnswerId;
-      const correctAnswer = answerId === 'q8e' || answerId === 'q2d'
+      const correctAnswer = answerId === 'q9c' || answerId === 'q2d'
         ? correctAnswers[answerId]
         : item.correctAnswer || correctAnswers[answerId];
       return correctAnswer
@@ -607,10 +598,12 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       ['q2aBuyer', 'q2aDate', 'q2b', 'q2c', 'q2d', 'q2e'],
       ['q3'],
       ['q4aAddress', 'q4aTaxId', 'q4bAddress', 'q4bTaxId', 'q4c', 'q4d'],
-      ['q5r1initial', 'q5r1next', 'q5r2initial', 'q5r2next', 'q5r3last', 'q5r3next', 'q5r4last', 'q5r4next'],
+      ['q5r1initial', 'q5r1last', 'q5r1next', 'q5r2initial', 'q5r2last', 'q5r2next', 'q5r3initial', 'q5r3last', 'q5r3next', 'q5r4initial', 'q5r4last', 'q5r4next'],
       ['q6aTermDate', 'q6aEffectiveDate', 'q6b'],
       ['q7a', 'q7b'],
-      ['q8a', 'q8bStartDate', 'q8bEndDate', 'q8c', 'q8dStartDate', 'q8dEndDate', 'q8e', 'q8f', 'q8g', 'q8h']
+      ['q8a', 'q8bStartDate', 'q8bEndDate'],
+      ['q9a', 'q9bStartDate', 'q9bEndDate', 'q9c'],
+      ['q10a', 'q10b', 'q10c']
     ];
     const addThirtyMonths = value => {
       const match = String(value || '').match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
@@ -729,41 +722,54 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       return parts;
     };
     const getPassage = (section, sectionIndex) => {
-      if (section.passage && Array.isArray(section.passage.bullets)) return section.passage;
-      if (!section.context) return null;
       if (sectionIndex === 1) {
-        const revisedText = 'Dr. Baldwin purchased Dr. Stosich’s practice on January 2, 2017. The bill of sale is included as part of the return of information. Dr. Stosich has remained an employee of the practice. Zimbi Dental is the new name of the practice. Dr. Baldwin has acquired a new Tax Identification Number (TIN) for the practice, 526879562. The practice’s NPI number is 1821260555. Dr. Baldwin also owns a separate practice in Blackfoot, Idaho. There are no shared location numbers, tax IDs, or billing information associated with these two practices.';
         return {
-          heading: 'Revised:',
-          introduction: makePassageParts(revisedText, ['January 2, 2017', 'Zimbi Dental', '526879562', '1821260555', 'Blackfoot, Idaho.']),
+          heading: '',
+          introduction: makePassageParts('Dr. Baldwin purchased Dr. Stosich’s practice on 01/02/2017. The bill of sale was included in the submitted information. Dr. Stosich remains an employee of the practice.', []),
           bullets: [],
           additionalParagraphs: [
-            makePassageParts('Zimbi Dental\n1400 E. 17th street\nIdaho Falls, Idaho, 83404\n208-522-8061', ['Zimbi Dental'])
+            makePassageParts('Zimbi Dental is the new name of the practice. Dr. Baldwin has obtained a new Tax Identification Number (TIN) for this practice, which is 526879562. The National Provider Identifier (NPI) for this practice is 1821260555.', []),
+            makePassageParts('Dr. Baldwin has a separate practice in Blackfoot, Idaho. There are no shared location numbers, Tax IDs, or billing information between these two practices.', []),
+            makePassageParts('Zimbi Dental\n1400 E. 17th Street\nIdaho Falls, ID 83404\n208-522-8061', [])
           ]
         };
       }
-      if (sectionIndex !== 0) return null;
-      const intro = 'Dr. John Kennedy and Dr. S. V. Kumar are exchanging offices. The changeover will take place on January 1, 2017. Please update your system on December 31, 2016 to reflect the following changes:';
-      return {
-        heading: 'Passage:',
-        introduction: makePassageParts(intro, ['January 1, 2017', 'December 31, 2016']),
-        bullets: [
-          makePassageParts('Dr. S. V. Kumar will be moving out of the address 12th Main St, Newark, NY 10001.', ['out of', '12th Main St, Newark, NY 10001.']),
-          makePassageParts('Dr. John Kennedy will be moving out of the address 123rd Jackson Blvd, Jersey City, NJ 07220.', ['out of', '123rd Jackson Blvd, Jersey City, NJ 07220.']),
-          makePassageParts('They will continue using the same billing address: P.O. Box 1234, New York, NY 10001.', ['P.O. Box 1234, New York, NY 10001.']),
-          makePassageParts('Please ensure that your website reflects these changes.', []),
-          makePassageParts('Until December 31, 2016, Dr. John Kennedy can be reached at 748-784-1245, and Dr. S. V. Kumar can be reached at 800-784-1248.', ['December 31, 2016', '748-784-1245', '800-784-1248']),
-          makePassageParts('On January 1, 2017, they will exchange phone numbers.', ['January 1, 2017'])
-        ]
-      };
+      if (sectionIndex === 0) {
+        return {
+          heading: '',
+          introduction: makePassageParts('Dr. John Kennedy and Dr. S.V. Kumar are exchanging offices. The changeover is scheduled to take place on 01/01/2017. Please update your system on 12/31/2016 to reflect the following changes:', []),
+          bullets: [],
+          additionalParagraphs: [
+            makePassageParts('Dr. S.V. Kumar will be working at 12th Main St, Newark, NY 10001, and Dr. John Kennedy will be working at 123rd Jackson Blvd, Jersey City, NJ 07220.', []),
+            makePassageParts('Both doctors will continue using their existing billing address: P.O. Box 1234, New York, NY 10001.', []),
+            makePassageParts('Please ensure that your website reflects the following contact information: Until 12/31/2016, Dr. John Kennedy can be reached at 748-784-1245, and Dr. S.V. Kumar can be reached at 800-784-1248. On 01/01/2017, they will exchange phone numbers.', [])
+          ]
+        };
+      }
+      if (section.passage && Array.isArray(section.passage.bullets)) return section.passage;
+      if (!section.context) return null;
+      return null;
     };
     const renderContext = (section, sectionIndex) => {
       let context = String(section.context || '');
+      if (sectionIndex === 2) {
+        context = 'Effective 01/01/2017, Dr. Damion Williams will be working at our office located at 1145 Rinehart Rd, Sanford, FL 32771.\n\nThank you. If you have any questions, please feel free to contact us at 407-330-4074.';
+      } else if (sectionIndex === 3) {
+        context = [
+          'Upon receiving the claim payment at my office, I noticed that our dentist’s name and address were recorded incorrectly.',
+          'The correct information is Marc R. Chapkis, DMD, practicing at 425 South Avalon Park Blvd, Suite 500, Orlando, Florida 32828, under Tax ID 820885757.',
+          'Dr. Marc R. Chapkis should be the only dentist associated with this Tax ID and should practice exclusively at the address listed above.',
+          'Effective 05/01/2017, he no longer practices at 6415 South Chickasaw Trail, Orlando, Florida 32829. Dr. Michael Morra should not be associated with our new Tax ID 820885757.',
+          'The new Tax ID was obtained because the doctors separated their practices and partnership. Both doctors previously practiced at both locations under Tax ID 270080079. Effective 05/01/2017, Dr. Marc R. Chapkis began practicing exclusively at the new location under Tax ID 820885757.',
+          'Attached is the incorrect letter I received. Please make the necessary corrections as soon as possible.\nPlease contact me by phone or email to discuss the corrections and confirm that the information has been properly updated.',
+          'Phone Number: 407-249-9292\nEmail: Avalon@dentistryoforlondo.com'
+        ].join('\n\n');
+      }
       let scenarios = Array.isArray(section.scenarios) ? section.scenarios : [];
       const passage = getPassage(section, sectionIndex);
       if (passage) context = '';
       const rules = getReportRules(section);
-      if (rules && !Array.isArray(section.rules)) context = '';
+      if (rules) context = '';
       if (!scenarios.length) {
         const scenarioStart = /(?:^|\n)((?:[A-Z]|\d+)\)\s)/.exec(context);
         if (scenarioStart) {
@@ -777,19 +783,28 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       }
       const formattedContext = escapeHtml(context).replace(/Scenario:/g, '<strong>Scenario:</strong>');
       const scenarioHtml = scenarios.length
-        ? `<div class="report-context-scenarios">${scenarios.map(scenario => `<p>${escapeHtml(scenario)}</p>`).join('')}</div>`
+        ? `<div class="report-context-scenarios">${scenarios.flatMap(scenario => String(scenario).split(/\n{2,}/).filter(Boolean).map(paragraph => `<p>${escapeHtml(paragraph)}</p>`)).join('')}</div>`
         : '';
-      const groupedRules = rules ? getGroupedCredentialingRules(rules) : null;
+      const groupedRules = rules
+        ? Array.isArray(rules.groups) ? rules.groups : getGroupedCredentialingRules(rules)
+        : null;
       const ruleItemsHtml = rules
-        ? groupedRules
+        ? Array.isArray(rules.groups)
+          ? groupedRules.map(group => `<div class="report-rule-group"><strong>${escapeHtml(group.heading)}</strong><ul>${group.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul></div>`).join('')
+          : groupedRules
           ? `<ul>${groupedRules.map(group => `<li><strong>${escapeHtml(group.heading)}:</strong><ol>${group.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ol></li>`).join('')}</ul>`
           : `<ul>${rules.items.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
         : '';
       const rulesHtml = rules
-        ? `<div class="report-rule-list"><strong>${escapeHtml(rules.heading || 'Rules:')}</strong>${ruleItemsHtml}</div>`
+        ? `<div class="report-rule-list">${rules.heading && rules.heading !== section.title ? `<strong>${escapeHtml(rules.heading)}</strong>` : ''}${rules.note ? `<p class="report-rule-note">${escapeHtml(rules.note)}</p>` : ''}${ruleItemsHtml}</div>`
+        : '';
+      const hideLegacyPassageHeading = (sectionIndex === 0 && /^Passage:$/i.test(passage && passage.heading || ''))
+        || (sectionIndex === 1 && /^Revised:$/i.test(passage && passage.heading || ''));
+      const passageHeading = passage && passage.heading && !hideLegacyPassageHeading
+        ? `<h3>${escapeHtml(passage.heading)}</h3>`
         : '';
       const passageHtml = passage
-        ? `<div class="report-passage"><h3>${escapeHtml(passage.heading || 'Passage:')}</h3><p>${renderPassageParts(passage.introduction)}</p>${(passage.additionalParagraphs || []).map(paragraph => `<p>${renderPassageParts(paragraph)}</p>`).join('')}${passage.bullets.length ? `<ul>${passage.bullets.map(bullet => `<li>${renderPassageParts(bullet)}</li>`).join('')}</ul>` : ''}</div>`
+        ? `<div class="report-passage">${passageHeading}<p>${renderPassageParts(passage.introduction)}</p>${(passage.additionalParagraphs || []).map(paragraph => `<p>${renderPassageParts(paragraph)}</p>`).join('')}${passage.bullets.length ? `<ul>${passage.bullets.map(bullet => `<li>${renderPassageParts(bullet)}</li>`).join('')}</ul>` : ''}</div>`
         : '';
       return `${context ? `<p class="context">${formattedContext}</p>` : ''}${passageHtml}${rulesHtml}${scenarioHtml}`;
     };
@@ -892,6 +907,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           .report-logo { display: block; width: 170px; height: auto; object-fit: contain; }
           .report-eyebrow { margin: 0 0 4px; color: #197c77; font-size: 11px; font-weight: bold; letter-spacing: 1.4px; }
           .creator-credit { margin: 4px 0 0; color: #18395d; font: 700 16px/1.3 Arial, sans-serif; text-align: left; }
+          .report-instruction-banner { margin: 0 0 16px; padding: 10px 12px; border: 1px solid #dde6ef; border-left: 4px solid #1767a8; border-radius: 5px; background: #fff; color: #1d2b3d; line-height: 1.35; }
+          .report-instruction-banner p { margin: 0; }
+          .report-instruction-banner p + p { margin-top: 2px; }
+          .report-instruction-banner mark { padding: 0 2px; background: #fff200; color: #1d2b3d; }
           .summary { margin: 20px 0 28px; padding: 16px; border: 1px solid #dce5ed; border-radius: 8px; background: #f7fafc; }
           .summary p { margin: 5px 0; }
           .report-section { margin: 24px 0; padding-top: 16px; border-top: 2px solid #dce5ed; }
@@ -908,6 +927,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           .report-rule-list { margin: 0 0 18px; color: #40566d; line-height: 1.65; }
           .report-rule-list > ul { display: grid; gap: 7px; margin: 9px 0 16px; padding-left: 26px; }
           .report-rule-list ol { display: grid; gap: 3px; margin: 4px 0 2px; padding-left: 24px; }
+          .report-rule-group { margin: 0 0 12px; }
+          .report-rule-group > strong { display: block; margin-bottom: 5px; }
+          .report-rule-group > ul { display: grid; gap: 5px; margin: 0; padding-left: 26px; }
+          .report-rule-note { margin: 7px 0; }
           .report-table-instruction { margin: 0 0 10px; color: #40566d; font-weight: bold; }
           .report-context-scenarios { margin: 0 0 18px; padding: 8px 0 8px 16px; border-left: 3px solid #d5e3ec; color: #40566d; line-height: 1.65; }
           .report-context-scenarios p { margin: 0 0 13px; }
@@ -948,6 +971,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           <img id="reportLogo" class="report-logo" src="${logoUrl}" alt="Sagility logo">
           <div><p class="report-eyebrow">CANDIDATE PERFORMANCE REPORT</p><h1>PDM Assessment Result</h1><p class="creator-credit">Created by: Richiel Caña</p></div>
         </header>
+        <div class="report-instruction-banner" role="note">
+          <p><strong>Read each comprehension passage carefully and answer the questions based on the information and rules provided.</strong></p>
+          <p><strong>Note:</strong> <mark>Use MM/DD/YYYY for all dates.</mark></p>
+        </div>
         <p id="logoLoadNotice" class="notice" role="alert" hidden>The Sagility logo could not be loaded, so the PDF download is unavailable.</p>
         <div class="summary">
           <p><strong>Candidate:</strong> ${escapeHtml(result.name)}</p>
@@ -1453,11 +1480,14 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       const savedValue = savedAnswers[field.dataset.answer];
       if (typeof savedValue === 'string') field.value = savedValue;
     });
-    fields.filter(field => typeof field.placeholder === 'string' && field.placeholder.includes('MM/DD/YY')).forEach(field => {
+    fields.filter(field => typeof field.placeholder === 'string' && field.placeholder.includes('MM/DD/YYYY')).forEach(field => {
       field.addEventListener('input', () => formatDateInput(field));
     });
     const form = document.getElementById('assessmentForm');
     const timer = document.getElementById('assessmentTimer');
+    const timeReminder = document.getElementById('timeReminder');
+    const timeReminderMessage = document.getElementById('timeReminderMessage');
+    const dismissTimeReminder = document.getElementById('dismissTimeReminder');
     const submitButton = form.querySelector('button[type="submit"]');
     const assessmentShell = document.querySelector('.assessment-shell');
     const awayWarningDialog = document.getElementById('assessmentAwayDialog');
@@ -1469,6 +1499,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     let saving = false;
     let pendingResult = null;
     let timerInterval;
+    let timeReminderTimeout;
+    let tenMinuteReminderShown = false;
+    let fiveMinuteReminderShown = false;
     let progressSaveWarningShown = false;
     let awayWarningPending = false;
     let awayFromAssessment = false;
@@ -1632,21 +1665,28 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       }
       if (!pendingResult) {
         const score = fields.reduce((total, field) => {
+          if (field.dataset.ungraded === 'true') return total;
           const weight = Number(field.dataset.weight || 1);
           return total + (isCorrect(field.dataset.answer, field.value) ? weight : 0);
         }, 0);
         const percentage = Math.round(score / TOTAL_POINTS * 100);
         const sections = [...document.querySelectorAll('.question-section')].map(section => {
           const passageElement = section.querySelector('.assessment-passage');
-          const contextElement = passageElement ? null : section.querySelector('.education-context > p, .scenario-context > p, .section-title p');
-          const context = contextElement ? contextElement.innerText.trim() : '';
+          const contextElement = passageElement ? null : section.querySelector('.section-title > div');
+          const context = contextElement
+            ? [...contextElement.children]
+              .filter(element => element.tagName !== 'H2')
+              .map(element => element.innerText.trim())
+              .filter(Boolean)
+              .join('\n\n')
+            : '';
           const serializePassageLine = element => [...element.childNodes].map(node => ({
             text: node.nodeType === Node.ELEMENT_NODE && node.tagName === 'BR' ? '\n' : node.textContent,
             bold: node.nodeType === Node.ELEMENT_NODE && node.tagName === 'STRONG'
           })).filter(part => part.text);
           const passageParagraphs = passageElement ? [...passageElement.querySelectorAll('p')] : [];
           const passage = passageElement ? {
-            heading: passageElement.querySelector('h2')?.innerText.trim() || 'Passage:',
+            heading: passageElement.querySelector('h2')?.innerText.trim() || '',
             introduction: serializePassageLine(passageParagraphs[0]),
             additionalParagraphs: passageParagraphs.slice(1).map(serializePassageLine),
             bullets: [...passageElement.querySelectorAll('li')].map(serializePassageLine)
@@ -1655,21 +1695,46 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           const scenarios = hasGroupedScenarios ? [] : [...section.querySelectorAll('.education-scenarios > p')]
             .map(paragraph => paragraph.innerText.trim());
           const ruleList = section.querySelector('.rule-list');
-          const ruleLabels = ruleList ? [...ruleList.querySelectorAll('strong')] : [];
-          const rules = ruleList ? {
-            heading: ruleLabels[0] ? ruleLabels[0].innerText.trim() : 'Rules:',
-            items: [...ruleList.querySelector('ul').children].flatMap(item => {
-              const nestedSteps = [...item.children].find(child => child.tagName === 'OL');
-              if (!nestedSteps) return [item.innerText.trim()];
-              const heading = [...item.childNodes]
-                .filter(node => node.nodeType === Node.TEXT_NODE)
-                .map(node => node.textContent)
-                .join('')
-                .trim();
-              return [heading, ...[...nestedSteps.children].map(step => step.innerText.trim())];
-            }),
-            footer: ruleLabels.length > 1 ? ruleLabels[ruleLabels.length - 1].innerText.trim() : ''
-          } : null;
+          const contextualRuleList = ruleList ? null : section.querySelector('.education-context, .scenario-context');
+          const ruleGroups = ruleList ? [...ruleList.children].reduce((groups, element) => {
+            if (element.tagName === 'STRONG') {
+              groups.push({ heading: element.innerText.trim(), items: [] });
+            } else if (element.tagName === 'UL') {
+              const items = [...element.children].flatMap(item => {
+                const nestedSteps = [...item.children].find(child => child.tagName === 'OL');
+                if (!nestedSteps) return [item.innerText.trim()];
+                const heading = [...item.childNodes]
+                  .filter(node => node.nodeType === Node.TEXT_NODE)
+                  .map(node => node.textContent)
+                  .join('')
+                  .trim();
+                return [heading, ...[...nestedSteps.children].map(step => step.innerText.trim())];
+              });
+              if (groups.length) groups[groups.length - 1].items.push(...items);
+              else groups.push({ heading: '', items });
+            }
+            return groups;
+          }, []) : null;
+          const contextualRuleUl = contextualRuleList && contextualRuleList.querySelector(':scope > ul');
+          const rules = ruleList
+            ? {
+              heading: '',
+              groups: ruleGroups,
+              items: ruleGroups.flatMap(group => [group.heading, ...group.items].filter(Boolean)),
+              note: section.querySelector('.credentialing-context > p')?.innerText.trim() || ''
+            }
+            : contextualRuleUl
+              ? {
+                heading: contextualRuleList.querySelector('h2')?.innerText.trim() || 'Rules:',
+                items: [
+                  ...[...contextualRuleUl.children].map(item => item.innerText.trim()),
+                  ...[...contextualRuleList.children]
+                    .filter(element => element.tagName === 'P')
+                    .map(paragraph => paragraph.innerText.trim())
+                ]
+              }
+              : null;
+          const reportContext = rules ? '' : context;
           const tableInstruction = section.querySelector('.credentialing-table-instruction')?.innerText.trim() || '';
           const tables = [...section.querySelectorAll('.answer-table')].map(table => ({
             headers: [...table.querySelectorAll('thead th')].map(header => header.innerText.trim()),
@@ -1679,7 +1744,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
                 return field
                     ? {
                       text: field.value.trim(),
-                      correct: isCorrect(field.dataset.answer, field.value),
+                      correct: field.dataset.ungraded === 'true' ? null : isCorrect(field.dataset.answer, field.value),
                       correctAnswer: correctAnswers[field.dataset.answer]
                     }
                   : { text: cell.innerText.trim() };
@@ -1692,7 +1757,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
               || '',
             number: section.querySelector('.section-title > span')?.innerText.trim() || '',
             marks: section.querySelector('.section-title > b')?.innerText.trim() || '',
-            context,
+            context: reportContext,
             ...(passage ? { passage } : {}),
             rules,
             tableInstruction,
@@ -1701,14 +1766,14 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             questions: [...section.querySelectorAll('[data-answer]')].map(field => {
               const answer = field.value.trim();
               const scenarioGroup = field.closest('[data-scenario-group]');
-              const scenarioElement = scenarioGroup && scenarioGroup.querySelector('.education-scenarios > p');
-              const scenario = scenarioGroup && scenarioGroup.querySelector('[data-answer]') === field && scenarioElement
-                ? scenarioElement.innerText.trim()
+              const scenarioElements = scenarioGroup && [...scenarioGroup.querySelectorAll('.education-scenarios > p')];
+              const scenario = scenarioGroup && scenarioGroup.querySelector('[data-answer]') === field && scenarioElements && scenarioElements.length
+                ? scenarioElements.map(paragraph => paragraph.innerText.trim()).filter(Boolean).join('\n\n')
                 : '';
               const gradedAnswer = {
                 answerId: field.dataset.answer,
                 answer,
-                correct: isCorrect(field.dataset.answer, answer),
+                correct: field.dataset.ungraded === 'true' ? null : isCorrect(field.dataset.answer, answer),
                 correctAnswer: correctAnswers[field.dataset.answer],
                 ...(scenario ? { scenario } : {})
               };
@@ -1808,6 +1873,20 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     function updateTimer() {
       if (submitted || timeExpired) return;
       const remaining = Math.max(0, deadline - Date.now());
+      if (remaining > 0 && remaining <= 5 * 60 * 1000 && !fiveMinuteReminderShown) {
+        tenMinuteReminderShown = true;
+        fiveMinuteReminderShown = true;
+        timeReminderMessage.textContent = `${Math.ceil(remaining / 60000)} minutes left. Please keep an eye on the time and finish your assessment.`;
+        timeReminder.hidden = false;
+        clearTimeout(timeReminderTimeout);
+        timeReminderTimeout = window.setTimeout(() => { timeReminder.hidden = true; }, 8000);
+      } else if (remaining > 5 * 60 * 1000 && remaining <= 10 * 60 * 1000 && !tenMinuteReminderShown) {
+        tenMinuteReminderShown = true;
+        timeReminderMessage.textContent = `${Math.ceil(remaining / 60000)} minutes left. Please keep an eye on the time as you complete your assessment.`;
+        timeReminder.hidden = false;
+        clearTimeout(timeReminderTimeout);
+        timeReminderTimeout = window.setTimeout(() => { timeReminder.hidden = true; }, 8000);
+      }
       const secondsRemaining = Math.ceil(remaining / 1000);
       const minutes = Math.floor(secondsRemaining / 60);
       const seconds = secondsRemaining % 60;
@@ -1822,6 +1901,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       }
     }
 
+    dismissTimeReminder.addEventListener('click', () => {
+      clearTimeout(timeReminderTimeout);
+      timeReminder.hidden = true;
+    });
     form.addEventListener('submit', event => {
       event.preventDefault();
       submitAssessment(timeExpired, forcedSubmission);
