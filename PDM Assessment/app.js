@@ -59,7 +59,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       ['6415', 'south chicksaw trail', 'orlando', '32829']
     ],
     q4bTaxId: [['270080079']],
-    q4c: [['split', 'practice', 'partnership'], ['split', 'practices', 'partnership']],
+    q4c: [['split', 'practice', 'partnership'], ['split', 'practices', 'partnership'], ['separated', 'practices', 'partnership']],
     q4d: [['05 01 2017'], ['may 1 2017'], ['may 01 2017']],
     q5r1initial: [['05 20 2010'], ['05 20 10']],
     q5r1next: [['11 20 2012'], ['11 20 12']],
@@ -104,7 +104,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q4aTaxId: '820885757',
     q4bAddress: '6415 South Chickasaw Trail, Orlando, Florida 32829 (or FL 32829; Chicksaw spelling accepted)',
     q4bTaxId: '270080079',
-    q4c: 'The doctors split their practices and partnership.',
+    q4c: 'The doctors separated their practices and partnership.',
     q4d: '05/01/2017',
     q5r1initial: '05/20/2010',
     q5r1next: '11/20/2012',
@@ -326,8 +326,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           if (!item || item.correct !== false) return item;
           const answerId = item.answerId
             || (sectionIndex === 3 && itemIndex === 2 ? 'q4bAddress' : '')
+            || (sectionIndex === 3 && itemIndex === 4 ? 'q4c' : '')
             || (sectionIndex === 6 && itemIndex === 1 ? 'q7b' : '');
-          if (answerId !== 'q4bAddress' && answerId !== 'q7b') return item;
+          if (answerId !== 'q4bAddress' && answerId !== 'q4c' && answerId !== 'q7b') return item;
           if (!isCorrect(answerId, item.answer)) return item;
           scoreIncrease += answerId === 'q4bAddress' ? 0.5 : 1;
           return { ...item, correct: true, correctAnswer: correctAnswers[answerId] };
@@ -1693,9 +1694,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       }
       if (force) forcedSubmission = true;
       if (expired || forcedSubmission) closeAwayWarningDialog(false);
-      if (!expired && !forcedSubmission && !fields.every(field => field.value.trim())) {
+      const requiredFields = fields.filter(field => field.required);
+      if (!expired && !forcedSubmission && !requiredFields.every(field => field.value.trim())) {
         showMessage(message, 'Please answer every question before submitting.');
-        const firstEmpty = fields.find(field => !field.value.trim());
+        const firstEmpty = requiredFields.find(field => !field.value.trim());
         if (firstEmpty) firstEmpty.focus();
         return;
       }
