@@ -36,7 +36,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q2aDate: [['january 2 2017'], ['jan 2 2017'], ['2 january 2017'], ['2nd january 2017'], ['2 jan 2017'], ['2nd jan 2017'], ['01 02 2017'], ['01 02']],
     q2b: [['208 522 8061'], ['2085228061']],
     q2c: [['zimbi dental']],
-    q2d: [['zimbi dental']],
+    q2d: [
+      ['zimbi dental'],
+      ['1400', 'e', '17th', 'street'],
+      ['idaho', 'falls', 'id', '83404']
+    ],
     q2e: [['zimbi dental']],
     q3: [['true']],
     q4aAddress: [
@@ -325,10 +329,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         questions: section.questions.map((item, itemIndex) => {
           if (!item || item.correct !== false) return item;
           const answerId = item.answerId
+            || (sectionIndex === 1 && itemIndex === 4 ? 'q2d' : '')
             || (sectionIndex === 3 && itemIndex === 2 ? 'q4bAddress' : '')
             || (sectionIndex === 3 && itemIndex === 4 ? 'q4c' : '')
             || (sectionIndex === 6 && itemIndex === 1 ? 'q7b' : '');
-          if (answerId !== 'q4bAddress' && answerId !== 'q4c' && answerId !== 'q7b') return item;
+          if (answerId !== 'q2d' && answerId !== 'q4bAddress' && answerId !== 'q4c' && answerId !== 'q7b') return item;
           if (!isCorrect(answerId, item.answer)) return item;
           scoreIncrease += answerId === 'q4bAddress' ? 0.5 : 1;
           return { ...item, correct: true, correctAnswer: correctAnswers[answerId] };
