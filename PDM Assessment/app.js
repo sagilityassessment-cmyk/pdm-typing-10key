@@ -19,6 +19,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
   const WARNING_SETTINGS_COLLECTION = 'pdmSettings';
   const WARNING_SETTINGS_DOCUMENT = 'assessmentBehavior';
   const LEAVE_WARNING_FIELD = 'leaveAssessmentWarning';
+  const COPY_PASTE_RESTRICTION_FIELD = 'preventAnswerCopyPaste';
   const ASSESSMENT_DURATION_MS = 35 * 60 * 1000;
   const PASSING_SCORE = 31;
   const TOTAL_POINTS = 36;
@@ -1072,15 +1073,17 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     let visibleCheckboxes = [];
     const leaveWarningToggle = document.getElementById('leaveWarningToggle');
     const warningSettingStatus = document.getElementById('warningSettingStatus');
+    const copyPasteToggle = document.getElementById('copyPasteToggle');
+    const copyPasteSettingStatus = document.getElementById('copyPasteSettingStatus');
+    const warningSettingsReference = doc(adminDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT);
     if (leaveWarningToggle && warningSettingStatus) {
-      const warningSettingsReference = doc(adminDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT);
       leaveWarningToggle.addEventListener('click', async () => {
         const currentlyEnabled = leaveWarningToggle.getAttribute('aria-pressed') === 'true';
         leaveWarningToggle.disabled = true;
         warningSettingStatus.textContent = 'Saving test warning setting...';
         warningSettingStatus.hidden = false;
         try {
-          await setDoc(warningSettingsReference, { [LEAVE_WARNING_FIELD]: !currentlyEnabled });
+          await setDoc(warningSettingsReference, { [LEAVE_WARNING_FIELD]: !currentlyEnabled }, { merge: true });
         } catch (error) {
           console.error('Unable to update the assessment warning setting:', error);
           warningSettingStatus.textContent = 'Could not save this setting. Check Firestore rules and try again.';
@@ -1101,6 +1104,36 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         leaveWarningToggle.disabled = true;
         warningSettingStatus.textContent = 'Could not load the setting. Check Firestore rules and refresh.';
         warningSettingStatus.hidden = false;
+      });
+    }
+    if (copyPasteToggle && copyPasteSettingStatus) {
+      copyPasteToggle.addEventListener('click', async () => {
+        const currentlyEnabled = copyPasteToggle.getAttribute('aria-pressed') === 'true';
+        copyPasteToggle.disabled = true;
+        copyPasteSettingStatus.textContent = 'Saving copy/paste restriction setting...';
+        copyPasteSettingStatus.hidden = false;
+        try {
+          await setDoc(warningSettingsReference, { [COPY_PASTE_RESTRICTION_FIELD]: !currentlyEnabled }, { merge: true });
+        } catch (error) {
+          console.error('Unable to update the copy/paste restriction setting:', error);
+          copyPasteSettingStatus.textContent = 'Could not save this setting. Check Firestore rules and try again.';
+          copyPasteSettingStatus.hidden = false;
+          copyPasteToggle.disabled = false;
+        }
+      });
+
+      onSnapshot(warningSettingsReference, snapshot => {
+        const enabled = !snapshot.exists() || snapshot.data()[COPY_PASTE_RESTRICTION_FIELD] !== false;
+        copyPasteToggle.textContent = `Copy/paste blocked: ${enabled ? 'ON' : 'OFF'}`;
+        copyPasteToggle.setAttribute('aria-pressed', String(enabled));
+        copyPasteToggle.disabled = false;
+        copyPasteSettingStatus.textContent = '';
+        copyPasteSettingStatus.hidden = true;
+      }, error => {
+        console.error('Unable to load the copy/paste restriction setting:', error);
+        copyPasteToggle.disabled = true;
+        copyPasteSettingStatus.textContent = 'Could not load the setting. Check Firestore rules and refresh.';
+        copyPasteSettingStatus.hidden = false;
       });
     }
 
@@ -1418,6 +1451,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
   async function initAssessment() {
     let candidate;
     let leaveWarningEnabled = true;
+    let copyPasteRestrictionEnabled = true;
     const message = document.getElementById('assessmentMessage');
     try {
       const stored = localStorage.getItem(CANDIDATE_KEY);
@@ -1434,23 +1468,32 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     try {
       await getPdmCandidateUser();
       const warningSettings = await getDoc(doc(candidateDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT));
-      leaveWarningEnabled = !warningSettings.exists()
-        || warningSettings.data()[LEAVE_WARNING_FIELD] !== false;
+      const settings = warningSettings.exists() ? warningSettings.data() : {};
+      leaveWarningEnabled = settings[LEAVE_WARNING_FIELD] !== false;
+      copyPasteRestrictionEnabled = settings[COPY_PASTE_RESTRICTION_FIELD] !== false;
     } catch (error) {
       console.error('Unable to load the assessment warning setting:', error);
-      showMessage(message, 'The leave-assessment warning setting could not be loaded. Warnings will remain enabled.');
+      showMessage(message, 'Assessment settings could not be loaded. Leave warnings will remain enabled and copy/paste will remain restricted.');
     }
     document.getElementById('candidateName').textContent = candidate.name;
     const fields = [...document.querySelectorAll('[data-answer]')];
-    fields.forEach(field => {
-      field.addEventListener('paste', event => event.preventDefault());
-      field.addEventListener('drop', event => event.preventDefault());
-      field.addEventListener('beforeinput', event => {
-        if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
-          event.preventDefault();
-        }
+    const blockClipboardAction = event => event.preventDefault();
+    const blockAnswerTransfer = event => {
+      if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
+        event.preventDefault();
+      }
+    };
+    function applyCopyPasteRestriction(enabled) {
+      fields.forEach(field => {
+        const method = enabled ? 'addEventListener' : 'removeEventListener';
+        field[method]('copy', blockClipboardAction);
+        field[method]('cut', blockClipboardAction);
+        field[method]('paste', blockClipboardAction);
+        field[method]('drop', blockClipboardAction);
+        field[method]('beforeinput', blockAnswerTransfer);
       });
-    });
+    }
+    applyCopyPasteRestriction(copyPasteRestrictionEnabled);
     const identity = candidateIdentity(candidate);
     let progressStore;
     try {
@@ -1560,7 +1603,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     }
 
     onSnapshot(doc(candidateDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT), snapshot => {
-      const enabled = !snapshot.exists() || snapshot.data()[LEAVE_WARNING_FIELD] !== false;
+      const settings = snapshot.exists() ? snapshot.data() : {};
+      const enabled = settings[LEAVE_WARNING_FIELD] !== false;
+      const restrictCopyPaste = settings[COPY_PASTE_RESTRICTION_FIELD] !== false;
       if (leaveWarningEnabled && !enabled) {
         awayWarningPending = false;
         awayFromAssessment = false;
@@ -1569,9 +1614,13 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         persistProgress();
       }
       leaveWarningEnabled = enabled;
+      if (copyPasteRestrictionEnabled !== restrictCopyPaste) {
+        copyPasteRestrictionEnabled = restrictCopyPaste;
+        applyCopyPasteRestriction(copyPasteRestrictionEnabled);
+      }
     }, error => {
       console.error('Unable to monitor the assessment warning setting:', error);
-      showMessage(message, 'The warning setting could not be monitored. The current setting remains active.');
+      showMessage(message, 'Assessment settings could not be monitored. Current settings remain in effect.');
     });
 
     awayWarningContinue.addEventListener('click', () => closeAwayWarningDialog());
