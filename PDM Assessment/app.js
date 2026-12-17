@@ -132,7 +132,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q6aEffectiveDate: '04/01/2017',
     q6b: 'No phone number is provided.',
     q7a: '03/01/2016',
-    q7b: 'No Thursday appointments; new patients are seen Saturdays and alternate Sundays by prior appointment.',
+    q7b: 'No Thursday appointments. New patients are seen only on Saturdays and alternate Sundays with a prior appointment.',
     q8a: '08/15/2000',
     q8bStartDate: '07/01/1996',
     q8bEndDate: '08/15/2000',
@@ -319,8 +319,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
   function isCorrect(answerId, value) {
     const normalized = normalize(value);
     if (answerId === 'q7b') {
-      const words = normalized.split(' ');
-      return ['patients', 'saturdays', 'alternate', 'sundays'].every(word => words.includes(word))
+      return /\bno thursday appointments?\b/.test(normalized)
+        && /\bpatients\b/.test(normalized)
+        && /\bsaturdays?\b/.test(normalized)
+        && /\b(?:alternate|alternative|alternating) sundays?\b/.test(normalized)
         && normalized.includes('prior appointment');
     }
     const exactVariants = exactAnswerVariants[answerId];
@@ -1078,6 +1080,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const selectAllButton = document.getElementById('selectAllResults');
     const deleteButton = document.getElementById('deleteSelectedResults');
     const selectionEnabled = Boolean(selectAllButton && deleteButton);
+    const resultsPagination = document.getElementById('resultsPagination');
+    const resultsPreviousPage = document.getElementById('resultsPreviousPage');
+    const resultsPageStatus = document.getElementById('resultsPageStatus');
+    const resultsNextPage = document.getElementById('resultsNextPage');
+    const RESULTS_PER_PAGE = 10;
     const loading = document.getElementById('resultsLoading');
     const message = document.getElementById('resultsMessage');
     emptyState.hidden = true;
@@ -1087,11 +1094,124 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     let regradeFailed = false;
     const selectedResults = new Set();
     let visibleResults = [];
+    let filteredResultsForExport = [];
     let visibleCheckboxes = [];
+    let currentPage = 1;
+    let lowSuccessItems = [];
     const leaveWarningToggle = document.getElementById('leaveWarningToggle');
     const warningSettingStatus = document.getElementById('warningSettingStatus');
     const copyPasteToggle = document.getElementById('copyPasteToggle');
     const copyPasteSettingStatus = document.getElementById('copyPasteSettingStatus');
+    const analyticsSampleSize = document.getElementById('analyticsSampleSize');
+    const analyticsFormulaToggle = document.getElementById('analyticsFormulaToggle');
+    const analyticsFormulaPanel = document.getElementById('analyticsFormulaPanel');
+    const standardDeviationMeaning = document.getElementById('standardDeviationMeaning');
+    const standardDeviationLevel = document.getElementById('standardDeviationLevel');
+    const itemAnalysisToggle = document.getElementById('itemAnalysisToggle');
+    const itemAnalysisTableSection = document.getElementById('itemAnalysisTableSection');
+    const lowSuccessItemsButton = document.getElementById('lowSuccessItemsButton');
+    const lowSuccessItemsDialog = document.getElementById('lowSuccessItemsDialog');
+    const closeLowSuccessItemsDialog = document.getElementById('closeLowSuccessItemsDialog');
+    const lowSuccessItemsSummary = document.getElementById('lowSuccessItemsSummary');
+    const lowSuccessItemsBody = document.getElementById('lowSuccessItemsBody');
+    const scoreDistributionChart = document.getElementById('scoreDistributionChart');
+    const scoreDistributionAxisLabel = document.getElementById('scoreDistributionAxisLabel');
+    const scoreDistributionEmpty = document.getElementById('scoreDistributionEmpty');
+    const scoreDistributionDetail = document.getElementById('scoreDistributionDetail');
+    const scoreDistributionDetailTitle = document.getElementById('scoreDistributionDetailTitle');
+    const scoreDistributionDetailSummary = document.getElementById('scoreDistributionDetailSummary');
+    const scoreDistributionDetailBody = document.getElementById('scoreDistributionDetailBody');
+    const itemAnalysisBody = document.getElementById('itemAnalysisBody');
+    const itemAnalysisEmpty = document.getElementById('itemAnalysisEmpty');
+    const itemAnalysisTableWrap = document.getElementById('itemAnalysisTableWrap');
+    const itemCorrectChartWrap = document.getElementById('itemCorrectChartWrap');
+    const itemCorrectChartScale = document.getElementById('itemCorrectChartScale');
+    const itemCorrectChart = document.getElementById('itemCorrectChart');
+    const itemCorrectCountFilter = document.getElementById('itemCorrectCountFilter');
+    const clearItemCorrectCountFilter = document.getElementById('clearItemCorrectCountFilter');
+    const itemAnalysisFilterStatus = document.getElementById('itemAnalysisFilterStatus');
+    const itemAnalysisFilterEmpty = document.getElementById('itemAnalysisFilterEmpty');
+    const itemQuestionDetail = document.getElementById('itemQuestionDetail');
+    const itemQuestionDetailSection = document.getElementById('itemQuestionDetailSection');
+    const itemQuestionDetailTitle = document.getElementById('itemQuestionDetailTitle');
+    const itemQuestionDetailPrompt = document.getElementById('itemQuestionDetailPrompt');
+    const itemQuestionDetailCorrect = document.getElementById('itemQuestionDetailCorrect');
+    const itemQuestionDetailPartial = document.getElementById('itemQuestionDetailPartial');
+    const itemQuestionDetailIncorrect = document.getElementById('itemQuestionDetailIncorrect');
+    const itemQuestionDetailResponses = document.getElementById('itemQuestionDetailResponses');
+    const cutScoreComparisons = document.getElementById('cutScoreComparisons');
+    const passingScoreDetailsToggle = document.getElementById('passingScoreDetailsToggle');
+    const passingScoreDetails = document.getElementById('passingScoreDetails');
+    const passingScoreLiveExample = document.getElementById('passingScoreLiveExample');
+    const psychometricSampleStatus = document.getElementById('psychometricSampleStatus');
+    analyticsFormulaToggle.addEventListener('click', () => {
+      const expanded = analyticsFormulaToggle.getAttribute('aria-expanded') === 'true';
+      analyticsFormulaToggle.setAttribute('aria-expanded', String(!expanded));
+      analyticsFormulaToggle.textContent = expanded ? 'View formulas' : 'Hide formulas';
+      analyticsFormulaPanel.hidden = expanded;
+    });
+    itemAnalysisToggle.addEventListener('click', () => {
+      const expanded = itemAnalysisToggle.getAttribute('aria-expanded') === 'true';
+      itemAnalysisToggle.setAttribute('aria-expanded', String(!expanded));
+      itemAnalysisToggle.textContent = expanded ? 'Show question table' : 'Hide question table';
+      itemAnalysisTableSection.hidden = expanded;
+    });
+    lowSuccessItemsButton.addEventListener('click', () => {
+      lowSuccessItemsBody.textContent = '';
+      lowSuccessItemsSummary.textContent = lowSuccessItems.length
+        ? `${lowSuccessItems.length} ${lowSuccessItems.length === 1 ? 'question' : 'questions'} meet the 0–5% fully-correct review flag.`
+        : 'No questions are in the 0–5% fully-correct range for the available responses.';
+      if (lowSuccessItems.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 7;
+        cell.textContent = 'No questions to list.';
+        row.appendChild(cell);
+        lowSuccessItemsBody.appendChild(row);
+      }
+      lowSuccessItems.forEach(({ statistics, itemCode, responseCount, correctRate }) => {
+        const row = document.createElement('tr');
+        const itemCell = document.createElement('td');
+        itemCell.textContent = itemCode;
+        row.appendChild(itemCell);
+
+        const questionCell = document.createElement('td');
+        const section = document.createElement('strong');
+        section.textContent = statistics.section;
+        const prompt = document.createElement('div');
+        prompt.textContent = statistics.prompt;
+        questionCell.append(section, prompt);
+        row.appendChild(questionCell);
+
+        [statistics.correct, statistics.partial, statistics.incorrect, responseCount]
+          .forEach(value => {
+            const cell = document.createElement('td');
+            cell.textContent = String(value);
+            row.appendChild(cell);
+          });
+        const rateCell = document.createElement('td');
+        rateCell.textContent = `${correctRate.toFixed(1)}%`;
+        row.appendChild(rateCell);
+        lowSuccessItemsBody.appendChild(row);
+      });
+      lowSuccessItemsDialog.showModal();
+    });
+    closeLowSuccessItemsDialog.addEventListener('click', () => lowSuccessItemsDialog.close());
+    lowSuccessItemsDialog.addEventListener('click', event => {
+      if (event.target === lowSuccessItemsDialog) lowSuccessItemsDialog.close();
+    });
+    passingScoreDetailsToggle.addEventListener('click', () => {
+      const expanded = passingScoreDetailsToggle.getAttribute('aria-expanded') === 'true';
+      passingScoreDetailsToggle.setAttribute('aria-expanded', String(!expanded));
+      passingScoreDetailsToggle.textContent = expanded ? 'View calculation' : 'Hide calculation';
+      passingScoreDetails.hidden = expanded;
+    });
+    itemCorrectCountFilter.addEventListener('input', updateAnalytics);
+    clearItemCorrectCountFilter.addEventListener('click', () => {
+      itemCorrectCountFilter.value = '';
+      updateAnalytics();
+      itemCorrectCountFilter.focus();
+    });
     const warningSettingsReference = doc(adminDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT);
     if (leaveWarningToggle && warningSettingStatus) {
       leaveWarningToggle.addEventListener('click', async () => {
@@ -1187,6 +1307,440 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       }
     }
 
+    function updateAnalytics() {
+      const scores = results
+        .map(result => Number(result.score))
+        .filter(Number.isFinite)
+        .sort((a, b) => a - b);
+      const sampleSize = scores.length;
+      const formatScore = score => Number(score.toFixed(2)).toString();
+      const formatCalculation = value => Number(value.toFixed(8)).toString();
+      const scoreTotal = scores.reduce((sum, score) => sum + score, 0);
+      const sumSquaredScores = scores.reduce((sum, score) => sum + score * score, 0);
+      const meanScore = sampleSize ? scoreTotal / sampleSize : 0;
+      const medianScore = sampleSize
+        ? sampleSize % 2
+          ? scores[Math.floor(sampleSize / 2)]
+          : (scores[sampleSize / 2 - 1] + scores[sampleSize / 2]) / 2
+        : null;
+      analyticsSampleSize.textContent = `${results.length} ${results.length === 1 ? 'attempt' : 'attempts'}`;
+
+      document.getElementById('scoreMean').textContent = sampleSize
+        ? `${formatScore(meanScore)} / ${TOTAL_POINTS}`
+        : '—';
+      document.getElementById('scoreMedian').textContent = sampleSize
+        ? formatScore(medianScore)
+        : '—';
+
+      const scoreFrequencies = new Map();
+      scores.forEach(score => scoreFrequencies.set(score, (scoreFrequencies.get(score) || 0) + 1));
+      const highestFrequency = Math.max(0, ...scoreFrequencies.values());
+      const modes = [...scoreFrequencies.entries()]
+        .filter(([, frequency]) => frequency === highestFrequency)
+        .map(([score]) => formatScore(score));
+      const modeDetails = [...scoreFrequencies.entries()]
+        .filter(([, frequency]) => frequency === highestFrequency && frequency > 1)
+        .map(([score, frequency]) => `${formatScore(score)} occurs ${frequency} times`);
+      document.getElementById('scoreMode').textContent = !sampleSize
+        ? '—'
+        : highestFrequency < 2
+          ? 'No mode'
+          : modes.join(', ');
+      const squaredDeviationTotal = scores.reduce((sum, score) => {
+        const difference = score - meanScore;
+        return sum + difference * difference;
+      }, 0);
+      const populationVariance = sampleSize > 0
+        ? squaredDeviationTotal / sampleSize
+        : null;
+      const populationStandardDeviation = populationVariance === null ? null : Math.sqrt(populationVariance);
+      const shortcutVariance = sampleSize > 0
+        ? Math.max(0, (sampleSize * sumSquaredScores - scoreTotal * scoreTotal) / (sampleSize * sampleSize))
+        : null;
+      const shortcutStandardDeviation = shortcutVariance === null ? null : Math.sqrt(shortcutVariance);
+      const standardDeviationRatio = populationStandardDeviation === null
+        ? null
+        : populationStandardDeviation / TOTAL_POINTS;
+      const standardDeviationCategory = standardDeviationRatio === null
+        ? null
+        : standardDeviationRatio < 0.1
+          ? 'Low spread'
+          : standardDeviationRatio <= 0.2
+            ? 'Moderate spread'
+            : 'High spread';
+      document.getElementById('scoreStandardDeviation').textContent = populationStandardDeviation === null
+        ? '—'
+        : formatScore(populationStandardDeviation);
+      standardDeviationLevel.textContent = standardDeviationCategory === null
+        ? 'No scored attempts yet'
+        : `${standardDeviationCategory} (${(standardDeviationRatio * 100).toFixed(1)}% of scale)`;
+      standardDeviationMeaning.textContent = sampleSize
+        ? `For these ${sampleSize} scored attempts, the mean is ${formatScore(meanScore)} points and the population SD is ${formatScore(populationStandardDeviation)} points, or ${(standardDeviationRatio * 100).toFixed(1)}% of the 36-point scale.`
+        : 'No score data available yet.';
+      document.getElementById('meanFormulaExample').textContent = sampleSize
+        ? `Add all ${sampleSize} scores: Σxᵢ = ${formatCalculation(scoreTotal)}.\nMean: μ = Σxᵢ ÷ N = ${formatCalculation(scoreTotal)} ÷ ${sampleSize} = ${formatCalculation(meanScore)} ≈ ${formatScore(meanScore)}.`
+        : 'No scores available yet.';
+      document.getElementById('medianFormulaExample').textContent = !sampleSize
+        ? 'No scores available yet.'
+        : sampleSize % 2
+          ? `N = ${sampleSize} (odd): the center is sorted position ${(sampleSize + 1) / 2}.\nMedian = ${formatScore(medianScore)}.`
+          : `N = ${sampleSize} (even): the center positions are ${sampleSize / 2} and ${sampleSize / 2 + 1}.\nMedian = (${formatScore(scores[sampleSize / 2 - 1])} + ${formatScore(scores[sampleSize / 2])}) ÷ 2 = ${formatCalculation(medianScore)}.`;
+      document.getElementById('modeFormulaExample').textContent = !sampleSize
+        ? 'No scores available yet.'
+        : highestFrequency < 2
+          ? 'No repeated score; there is no mode.'
+          : `Frequency check: ${modeDetails.join('; ')}.\nMode = ${modes.join(', ')}.`;
+      const firstSquaredDeviation = sampleSize
+        ? (scores[0] - meanScore) ** 2
+        : null;
+      document.getElementById('standardDeviationFormulaExample').textContent = populationStandardDeviation === null
+        ? 'No scores available yet.'
+        : `N = ${sampleSize}; mean μ = ${formatCalculation(meanScore)}.\nExample term: for x₁ = ${formatScore(scores[0])}, (x₁ − μ)² = (${formatScore(scores[0])} − ${formatCalculation(meanScore)})² = ${formatCalculation(firstSquaredDeviation)}.\nAdd all ${sampleSize} squared differences: Σ(xᵢ − μ)² = ${formatCalculation(squaredDeviationTotal)}.\nσ = √[${formatCalculation(squaredDeviationTotal)} ÷ ${sampleSize}] = √${formatCalculation(populationVariance)} = ${formatCalculation(populationStandardDeviation)} ≈ ${formatScore(populationStandardDeviation)}.`;
+      document.getElementById('standardDeviationShortcutExample').textContent = populationStandardDeviation === null
+        ? ''
+        : `\nFrequency form (fᵢ = count of each unique score): ${scoreFrequencies.size} score values; Σfᵢxᵢ = ${formatCalculation(scoreTotal)} and Σfᵢxᵢ² = ${formatCalculation(sumSquaredScores)}.\nσ = √[(NΣfᵢxᵢ² − (Σfᵢxᵢ)²) ÷ N²]\n= √[(${sampleSize} × ${formatCalculation(sumSquaredScores)} − ${formatCalculation(scoreTotal)}²) ÷ ${sampleSize}²]\n= √[${formatCalculation(sampleSize * sumSquaredScores - scoreTotal * scoreTotal)} ÷ ${formatCalculation(sampleSize * sampleSize)}]\n= √${formatCalculation(shortcutVariance)} = ${formatCalculation(shortcutStandardDeviation)} ≈ ${formatScore(shortcutStandardDeviation)}.`;
+
+      const scoreBands = Array(TOTAL_POINTS + 1).fill(0);
+      scores.forEach(score => {
+        const band = Math.max(0, Math.min(TOTAL_POINTS, Math.floor(score)));
+        scoreBands[band] += 1;
+      });
+      const maximumBandCount = Math.max(1, ...scoreBands);
+      scoreDistributionChart.textContent = '';
+      scoreDistributionDetail.hidden = true;
+      scoreDistributionDetailBody.textContent = '';
+      scoreDistributionChart.hidden = sampleSize === 0;
+      scoreDistributionAxisLabel.hidden = sampleSize === 0;
+      scoreDistributionEmpty.hidden = sampleSize > 0;
+      scoreDistributionChart.setAttribute(
+        'aria-label',
+        `Score distribution for ${sampleSize} attempts; scores range from 0 to ${TOTAL_POINTS} points. Select a score band to view matching attempts.`
+      );
+      scoreBands.forEach((frequency, score) => {
+        const bandLabel = score === TOTAL_POINTS
+          ? `${score} points`
+          : `${score} to less than ${score + 1} points`;
+        const column = document.createElement('button');
+        column.type = 'button';
+        column.className = 'score-distribution-column';
+        column.title = `${bandLabel}: ${frequency} ${frequency === 1 ? 'attempt' : 'attempts'}`;
+        column.setAttribute('aria-label', `${column.title}. Select to show matching attempts.`);
+        column.setAttribute('aria-pressed', 'false');
+        column.addEventListener('click', () => {
+          scoreDistributionChart.querySelectorAll('.score-distribution-column').forEach(button => {
+            button.classList.remove('is-selected');
+            button.setAttribute('aria-pressed', 'false');
+          });
+          column.classList.add('is-selected');
+          column.setAttribute('aria-pressed', 'true');
+          const matchingResults = results.filter(result => {
+            const resultScore = Number(result.score);
+            return Number.isFinite(resultScore)
+              && Math.max(0, Math.min(TOTAL_POINTS, Math.floor(resultScore))) === score;
+          });
+          scoreDistributionDetailTitle.textContent = score === TOTAL_POINTS
+            ? `Attempts scoring ${TOTAL_POINTS} points`
+            : `Attempts scoring ${score} to less than ${score + 1} points`;
+          scoreDistributionDetailSummary.textContent = `${matchingResults.length} ${matchingResults.length === 1 ? 'attempt' : 'attempts'} in this band, out of ${sampleSize} saved attempts.`;
+          scoreDistributionDetailBody.textContent = '';
+          if (matchingResults.length === 0) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 5;
+            cell.textContent = 'No attempts in this score band.';
+            row.appendChild(cell);
+            scoreDistributionDetailBody.appendChild(row);
+          }
+          matchingResults.forEach(result => {
+            const row = document.createElement('tr');
+            const candidateCell = document.createElement('td');
+            const candidateName = document.createElement('strong');
+            candidateName.textContent = result.name || 'Unknown candidate';
+            candidateCell.appendChild(candidateName);
+            const candidateMeta = [result.email, result.location].filter(Boolean).join(' · ');
+            if (candidateMeta) {
+              const candidateDetails = document.createElement('small');
+              candidateDetails.textContent = candidateMeta;
+              candidateCell.appendChild(candidateDetails);
+            }
+            row.appendChild(candidateCell);
+
+            const exactScoreCell = document.createElement('td');
+            exactScoreCell.textContent = `${formatScore(Number(result.score))} / ${TOTAL_POINTS}`;
+            row.appendChild(exactScoreCell);
+
+            const finishedCell = document.createElement('td');
+            finishedCell.textContent = Number(result.submittedAt) > 0
+              ? `${formatDate(result.submittedAt)} ${formatTime(result.submittedAt)}`
+              : 'Not recorded';
+            row.appendChild(finishedCell);
+
+            const outcomeCell = document.createElement('td');
+            const outcome = document.createElement('span');
+            outcome.className = `status ${result.passed ? 'status-passed' : 'status-failed'}`;
+            outcome.textContent = result.passed ? 'Passed' : 'Not passed';
+            outcomeCell.appendChild(outcome);
+            row.appendChild(outcomeCell);
+
+            const reportCell = document.createElement('td');
+            const reportButton = document.createElement('button');
+            reportButton.type = 'button';
+            reportButton.className = 'button button-secondary button-small';
+            reportButton.textContent = 'View report';
+            reportButton.addEventListener('click', () => {
+              try {
+                openResultReport(result);
+              } catch (error) {
+                console.error('Unable to open PDM assessment result report:', error);
+                showMessage(message, 'Unable to open the result report. Close any open report and try again.');
+              }
+            });
+            reportCell.appendChild(reportButton);
+            row.appendChild(reportCell);
+            scoreDistributionDetailBody.appendChild(row);
+          });
+          scoreDistributionDetail.hidden = false;
+        });
+        const count = document.createElement('span');
+        count.className = 'score-distribution-count';
+        count.textContent = String(frequency);
+        const track = document.createElement('span');
+        track.className = 'score-distribution-track';
+        const bar = document.createElement('span');
+        bar.className = 'score-distribution-bar';
+        bar.style.height = `${frequency / maximumBandCount * 100}%`;
+        track.appendChild(bar);
+        const label = document.createElement('span');
+        label.className = 'score-distribution-label';
+        label.textContent = String(score);
+        column.append(count, track, label);
+        scoreDistributionChart.appendChild(column);
+      });
+
+      const itemStatistics = new Map();
+      results.forEach(result => {
+        const attemptItems = new Map();
+        result.sections.forEach(section => {
+          if (!section || !Array.isArray(section.questions)) return;
+          section.questions.forEach((item, index) => {
+            if (!item || typeof item.correct !== 'boolean') return;
+            const prompt = String(item.prompt || item.answerId || `Scored response ${index + 1}`);
+            const itemPrompt = prompt.split(' — ')[0];
+            const key = `${section.number || 'section'}-${itemPrompt}`;
+            let attemptItem = attemptItems.get(key);
+            if (!attemptItem) {
+              attemptItem = {
+                section: section.number ? `Section ${section.number}` : 'Assessment',
+                prompt: itemPrompt,
+                parts: []
+              };
+              attemptItems.set(key, attemptItem);
+            }
+            attemptItem.parts.push(item.correct);
+          });
+        });
+        attemptItems.forEach((attemptItem, key) => {
+          let statistics = itemStatistics.get(key);
+          if (!statistics) {
+            statistics = {
+              section: attemptItem.section,
+              prompt: attemptItem.prompt,
+              correct: 0,
+              partial: 0,
+              incorrect: 0
+            };
+            itemStatistics.set(key, statistics);
+          }
+          if (attemptItem.parts.every(Boolean)) statistics.correct += 1;
+          else if (attemptItem.parts.some(Boolean)) statistics.partial += 1;
+          else statistics.incorrect += 1;
+        });
+      });
+
+      const allItems = [...itemStatistics.values()].map((statistics, index) => ({
+        statistics,
+        itemCode: `Q${String(index + 1).padStart(2, '0')}`
+      }));
+      lowSuccessItems = allItems.reduce((lowItems, item) => {
+        const { statistics, itemCode } = item;
+        const responseCount = statistics.correct + statistics.partial + statistics.incorrect;
+        if (responseCount === 0) return lowItems;
+        const correctRate = statistics.correct / responseCount * 100;
+        if (correctRate <= 5) lowItems.push({ statistics, itemCode, responseCount, correctRate });
+        return lowItems;
+      }, []);
+      lowSuccessItemsButton.disabled = itemStatistics.size === 0;
+      const filterText = itemCorrectCountFilter.value.trim();
+      const countRanges = filterText === ''
+        ? []
+        : filterText.split(',').map(part => {
+          const match = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+          if (!match) return null;
+          const minimum = Number(match[1]);
+          const maximum = Number(match[2] || match[1]);
+          return Number.isSafeInteger(minimum) && Number.isSafeInteger(maximum) && maximum >= minimum
+            ? [minimum, maximum]
+            : null;
+        });
+      const validFilter = filterText === '' || (countRanges.length > 0 && countRanges.every(Boolean));
+      const visibleItems = validFilter
+        ? allItems.filter(({ statistics }) => filterText === ''
+          || countRanges.some(([minimum, maximum]) => statistics.correct >= minimum && statistics.correct <= maximum))
+        : [];
+      itemCorrectCountFilter.disabled = itemStatistics.size === 0;
+      clearItemCorrectCountFilter.disabled = filterText === '';
+      itemAnalysisFilterStatus.textContent = itemStatistics.size === 0
+        ? 'Question filtering is unavailable because item-level responses have not been recorded.'
+        : !validFilter
+          ? 'Use nonnegative whole numbers separated by commas, or ranges such as 1-10.'
+          : filterText === ''
+            ? `Showing all ${allItems.length} questions.`
+            : `Showing ${visibleItems.length} of ${allItems.length} questions matching ${filterText}.`;
+      itemAnalysisFilterEmpty.textContent = validFilter && filterText !== ''
+        ? `No questions match the fully correct count filter "${filterText}".`
+        : 'Use nonnegative whole numbers separated by commas, or ranges such as 1-10.';
+      itemAnalysisFilterEmpty.hidden = visibleItems.length > 0
+        || itemStatistics.size === 0
+        || !validFilter
+        || filterText === '';
+
+      itemAnalysisBody.textContent = '';
+      itemAnalysisEmpty.hidden = itemStatistics.size > 0;
+      itemAnalysisTableWrap.hidden = visibleItems.length === 0;
+      itemCorrectChartWrap.hidden = visibleItems.length === 0;
+      itemCorrectChart.textContent = '';
+      itemQuestionDetail.hidden = true;
+      let selectedItemButton = null;
+      const maximumItemResponses = Math.max(
+        1,
+        ...[...itemStatistics.values()].map(statistics => statistics.correct + statistics.partial + statistics.incorrect)
+      );
+      itemCorrectChartScale.textContent = `(0–${maximumItemResponses})`;
+      visibleItems.forEach(({ statistics, itemCode }) => {
+        const responseCount = statistics.correct + statistics.partial + statistics.incorrect;
+        const correctRate = responseCount ? statistics.correct / responseCount * 100 : 0;
+        const chartRow = document.createElement('button');
+        chartRow.type = 'button';
+        chartRow.className = 'item-correct-chart-row';
+        chartRow.setAttribute('role', 'listitem');
+        chartRow.setAttribute('aria-pressed', 'false');
+        chartRow.setAttribute('aria-controls', 'itemQuestionDetail');
+        chartRow.tabIndex = 0;
+        chartRow.title = `${itemCode} · ${statistics.section}: ${statistics.prompt}. ${statistics.correct} fully correct, ${statistics.partial} partial, ${statistics.incorrect} incorrect from ${responseCount} recorded responses.`;
+        chartRow.setAttribute('aria-label', chartRow.title);
+        chartRow.addEventListener('click', () => {
+          if (selectedItemButton) {
+            selectedItemButton.classList.remove('is-selected');
+            selectedItemButton.setAttribute('aria-pressed', 'false');
+          }
+          selectedItemButton = chartRow;
+          chartRow.classList.add('is-selected');
+          chartRow.setAttribute('aria-pressed', 'true');
+          itemQuestionDetailSection.textContent = statistics.section;
+          itemQuestionDetailTitle.textContent = itemCode;
+          itemQuestionDetailPrompt.textContent = statistics.prompt;
+          itemQuestionDetailCorrect.textContent = String(statistics.correct);
+          itemQuestionDetailPartial.textContent = String(statistics.partial);
+          itemQuestionDetailIncorrect.textContent = String(statistics.incorrect);
+          itemQuestionDetailResponses.textContent = String(responseCount);
+          itemQuestionDetail.hidden = false;
+        });
+        const chartCount = document.createElement('span');
+        chartCount.className = 'item-correct-chart-count';
+        chartCount.textContent = String(statistics.correct);
+        const chartTrack = document.createElement('span');
+        chartTrack.className = 'item-correct-chart-track';
+        const chartBar = document.createElement('span');
+        chartBar.className = 'item-correct-chart-bar';
+        chartBar.style.height = `${statistics.correct / maximumItemResponses * 100}%`;
+        chartTrack.appendChild(chartBar);
+        const chartLabel = document.createElement('span');
+        chartLabel.className = 'item-correct-chart-label';
+        chartLabel.textContent = itemCode;
+        chartRow.append(chartCount, chartTrack, chartLabel);
+        itemCorrectChart.appendChild(chartRow);
+
+        const row = document.createElement('tr');
+        const itemCell = document.createElement('td');
+        const itemIndex = document.createElement('span');
+        itemIndex.className = 'item-analysis-number';
+        itemIndex.textContent = itemCode;
+        const sectionName = document.createElement('span');
+        sectionName.className = 'item-analysis-section';
+        sectionName.textContent = statistics.section;
+        const prompt = document.createElement('span');
+        prompt.className = 'item-analysis-prompt';
+        prompt.textContent = statistics.prompt;
+        itemCell.append(itemIndex, sectionName, prompt);
+        row.appendChild(itemCell);
+        [responseCount, statistics.correct, statistics.partial, statistics.incorrect].forEach(value => {
+          const cell = document.createElement('td');
+          cell.textContent = String(value);
+          row.appendChild(cell);
+        });
+        const rateCell = document.createElement('td');
+        const rateText = document.createElement('span');
+        rateText.className = 'item-analysis-rate';
+        rateText.textContent = `${Math.round(correctRate)}%`;
+        const responseBar = document.createElement('span');
+        responseBar.className = 'item-analysis-bar';
+        responseBar.setAttribute(
+          'role',
+          'img'
+        );
+        responseBar.setAttribute('aria-label', `${statistics.correct} fully correct, ${statistics.partial} partial, ${statistics.incorrect} incorrect`);
+        const correctBar = document.createElement('span');
+        correctBar.className = 'item-analysis-bar-correct';
+        correctBar.style.width = `${correctRate}%`;
+        const partialBar = document.createElement('span');
+        partialBar.className = 'item-analysis-bar-partial';
+        partialBar.style.width = `${responseCount ? statistics.partial / responseCount * 100 : 0}%`;
+        const incorrectBar = document.createElement('span');
+        incorrectBar.className = 'item-analysis-bar-incorrect';
+        incorrectBar.style.width = `${responseCount ? statistics.incorrect / responseCount * 100 : 0}%`;
+        responseBar.append(correctBar, partialBar, incorrectBar);
+        rateCell.append(rateText, responseBar);
+        row.appendChild(rateCell);
+        itemAnalysisBody.appendChild(row);
+      });
+
+      const cutScores = [26, 28, 30, PASSING_SCORE, 32, 34];
+      cutScoreComparisons.textContent = '';
+      cutScores.forEach(cutScore => {
+        const passed = scores.filter(score => score >= cutScore).length;
+        const passRate = sampleSize ? passed / sampleSize * 100 : 0;
+        const isRecommended = cutScore === 26;
+        const isCurrent = cutScore === PASSING_SCORE;
+        const row = document.createElement('div');
+        row.className = `cut-score-row${isRecommended ? ' is-recommended' : ''}${isCurrent ? ' is-current' : ''}`;
+        const label = document.createElement('span');
+        label.className = 'cut-score-label';
+        label.textContent = `${cutScore}/${TOTAL_POINTS}${isRecommended ? ' · Suggested' : isCurrent ? ' · Current' : ''}`;
+        const track = document.createElement('span');
+        track.className = 'cut-score-track';
+        const bar = document.createElement('span');
+        bar.className = 'cut-score-bar';
+        bar.style.width = `${passRate}%`;
+        track.appendChild(bar);
+        const value = document.createElement('span');
+        value.className = 'cut-score-value';
+        value.textContent = `${passed} of ${sampleSize} (${Math.round(passRate)}%)`;
+        row.append(label, track, value);
+        cutScoreComparisons.appendChild(row);
+      });
+
+      const recommendedPassCount = scores.filter(score => score >= 26).length;
+      const currentPassCount = scores.filter(score => score >= PASSING_SCORE).length;
+      const strictPassCount = scores.filter(score => score >= 34).length;
+      passingScoreLiveExample.textContent = sampleSize
+        ? `Among ${sampleSize} current saved attempts, ${recommendedPassCount} (${(recommendedPassCount / sampleSize * 100).toFixed(1)}%) score at least 26/36; ${currentPassCount} (${(currentPassCount / sampleSize * 100).toFixed(1)}%) score at least ${PASSING_SCORE}/36. These live counts can differ from the 31-attempt historical snapshot above.`
+        : 'No current saved attempts are available to compare yet.';
+
+      psychometricSampleStatus.textContent = !sampleSize
+        ? 'No scored attempts yet. The score-based threshold comparison will appear when results are available.'
+        : `Current taker data (n=${sampleSize}): at 26/36, ${recommendedPassCount} (${(recommendedPassCount / sampleSize * 100).toFixed(1)}%) meet the working threshold; at the current 31/36 cutoff, ${currentPassCount} (${(currentPassCount / sampleSize * 100).toFixed(1)}%) meet it; at 34/36, ${strictPassCount} (${(strictPassCount / sampleSize * 100).toFixed(1)}%) meet the stricter comparison. Recommended score-only pilot threshold: 26/36.`;
+    }
+
     function updateSummary() {
       const passedCount = results.filter(result => result.passed).length;
       const failedCount = results.length - passedCount;
@@ -1210,13 +1764,14 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       document.getElementById('chartFailed').textContent = `${failedCount} (${failedRate}%)`;
       emptyState.hidden = results.length > 0;
       exportButton.disabled = results.length === 0;
+      updateAnalytics();
     }
 
     function exportFilteredResults() {
       if (visibleResults.length === 0) return;
       const rows = [
         ['#', 'Candidate', 'Email', 'Location', 'Date finished', 'Time finished', 'Time spent (35 min limit)', 'Score', 'Percentage (%)', 'Result'],
-        ...visibleResults.map((result, index) => [
+        ...filteredResultsForExport.map((result, index) => [
           index + 1,
           result.name,
           result.email || 'Not recorded',
@@ -1240,7 +1795,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
     }
 
-    function renderResults() {
+    function renderResults(resetSelection = true) {
       const candidateQuery = candidateFilter.value.trim().toLowerCase();
       const resultQuery = resultFilter.value;
       const dateQuery = dateFilter.value;
@@ -1253,31 +1808,45 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         (!dateQuery || dateFilterValue(result.submittedAt) === dateQuery) &&
         (!locationQuery || String(result.location || '').toLowerCase() === locationQuery)
       );
-      selectedResults.clear();
-      visibleResults = filteredResults;
+      if (resetSelection) selectedResults.clear();
+      filteredResultsForExport = filteredResults;
+      const pageCount = Math.max(1, Math.ceil(filteredResults.length / RESULTS_PER_PAGE));
+      currentPage = Math.min(currentPage, pageCount);
+      const pageStart = (currentPage - 1) * RESULTS_PER_PAGE;
+      visibleResults = filteredResults.slice(pageStart, pageStart + RESULTS_PER_PAGE);
       visibleCheckboxes = [];
       if (selectionEnabled) {
-        selectAllButton.textContent = 'Select All';
+        selectAllButton.textContent = filteredResults.length > 0 && filteredResults.every(result => selectedResults.has(result.id))
+          ? 'Deselect All'
+          : 'Select All';
         selectAllButton.disabled = filteredResults.length === 0;
-        deleteButton.disabled = true;
+        deleteButton.disabled = selectedResults.size === 0;
       }
       exportButton.disabled = filteredResults.length === 0;
       tbody.textContent = '';
       filterEmptyState.hidden = filteredResults.length > 0 || results.length === 0;
-      filteredResults.forEach((result, index) => {
+      resultsPagination.hidden = filteredResults.length <= RESULTS_PER_PAGE;
+      resultsPreviousPage.disabled = currentPage <= 1;
+      resultsNextPage.disabled = currentPage >= pageCount;
+      resultsPageStatus.textContent = filteredResults.length
+        ? `Page ${currentPage} of ${pageCount} · Showing ${pageStart + 1}–${Math.min(pageStart + RESULTS_PER_PAGE, filteredResults.length)} of ${filteredResults.length} candidates`
+        : 'No candidates to display.';
+      visibleResults.forEach((result, index) => {
         const row = document.createElement('tr');
         if (selectionEnabled) {
           const selectionCell = document.createElement('td');
           const checkbox = document.createElement('input');
           checkbox.type = 'checkbox';
           checkbox.className = 'result-select';
+          checkbox.checked = selectedResults.has(result.id);
           checkbox.setAttribute('aria-label', `Select result for ${result.name || 'candidate'}`);
+          row.classList.toggle('result-selected', checkbox.checked);
           checkbox.addEventListener('change', () => {
             if (checkbox.checked) selectedResults.add(result.id);
             else selectedResults.delete(result.id);
             row.classList.toggle('result-selected', checkbox.checked);
             deleteButton.disabled = selectedResults.size === 0;
-            selectAllButton.textContent = visibleCheckboxes.length > 0 && visibleCheckboxes.every(item => item.checked)
+            selectAllButton.textContent = filteredResults.length > 0 && filteredResults.every(item => selectedResults.has(item.id))
               ? 'Deselect All'
               : 'Select All';
           });
@@ -1286,7 +1855,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           row.appendChild(selectionCell);
         }
         [
-          String(index + 1),
+          String(pageStart + index + 1),
           result.name,
           result.email || 'Not recorded',
           result.location,
@@ -1328,12 +1897,14 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
 
     if (selectionEnabled) {
       selectAllButton.addEventListener('click', () => {
-        const shouldSelectAll = visibleCheckboxes.some(checkbox => !checkbox.checked);
-        visibleCheckboxes.forEach((checkbox, index) => {
+        const shouldSelectAll = filteredResultsForExport.some(result => !selectedResults.has(result.id));
+        filteredResultsForExport.forEach(result => {
+          if (shouldSelectAll) selectedResults.add(result.id);
+          else selectedResults.delete(result.id);
+        });
+        visibleCheckboxes.forEach(checkbox => {
           checkbox.checked = shouldSelectAll;
           checkbox.closest('tr').classList.toggle('result-selected', shouldSelectAll);
-          if (shouldSelectAll) selectedResults.add(visibleResults[index].id);
-          else selectedResults.delete(visibleResults[index].id);
         });
         deleteButton.disabled = selectedResults.size === 0;
         selectAllButton.textContent = shouldSelectAll ? 'Deselect All' : 'Select All';
@@ -1369,10 +1940,31 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       });
     }
 
-    candidateFilter.addEventListener('input', renderResults);
-    resultFilter.addEventListener('change', renderResults);
-    dateFilter.addEventListener('input', renderResults);
-    locationFilter.addEventListener('change', renderResults);
+    candidateFilter.addEventListener('input', () => {
+      currentPage = 1;
+      renderResults();
+    });
+    resultFilter.addEventListener('change', () => {
+      currentPage = 1;
+      renderResults();
+    });
+    dateFilter.addEventListener('input', () => {
+      currentPage = 1;
+      renderResults();
+    });
+    locationFilter.addEventListener('change', () => {
+      currentPage = 1;
+      renderResults();
+    });
+    resultsPreviousPage.addEventListener('click', () => {
+      if (currentPage <= 1) return;
+      currentPage -= 1;
+      renderResults(false);
+    });
+    resultsNextPage.addEventListener('click', () => {
+      currentPage += 1;
+      renderResults(false);
+    });
     exportButton.addEventListener('click', exportFilteredResults);
 
     try {
