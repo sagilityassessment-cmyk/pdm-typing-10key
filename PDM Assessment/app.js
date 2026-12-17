@@ -98,6 +98,86 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     q10b: [['06 15 2006'], ['june 15 2006']],
     q10c: [['no', '0 5'], ['no', '0 to 5'], ['no', 'age limit'], ['cannot', '8 year']]
   };
+  const scoredAnswerIds = new Set([...Object.keys(answers), 'q7b']);
+  const halfPointAnswerIds = new Set([
+    'q2aBuyer', 'q2aDate',
+    'q4aAddress', 'q4aTaxId', 'q4bAddress', 'q4bTaxId',
+    'q6aTermDate', 'q6aEffectiveDate',
+    'q8bStartDate', 'q8bEndDate',
+    'q9bStartDate', 'q9bEndDate'
+  ]);
+  function calculateItemRestCorrelation(itemScores, restScores) {
+    if (itemScores.length < 2 || restScores.length !== itemScores.length) return null;
+    const itemMean = itemScores.reduce((total, score) => total + score, 0) / itemScores.length;
+    const restMean = restScores.reduce((total, score) => total + score, 0) / restScores.length;
+    let crossDeviation = 0;
+    let itemDeviation = 0;
+    let restDeviation = 0;
+    itemScores.forEach((score, index) => {
+      const itemDifference = score - itemMean;
+      const restDifference = restScores[index] - restMean;
+      crossDeviation += itemDifference * restDifference;
+      itemDeviation += itemDifference * itemDifference;
+      restDeviation += restDifference * restDifference;
+    });
+    const denominator = Math.sqrt(itemDeviation * restDeviation);
+    return denominator > 0 ? crossDeviation / denominator : null;
+  }
+  function analyzeItemResponseConsistency(responsePatterns) {
+    const answerIds = [...scoredAnswerIds];
+    const completePatterns = responsePatterns.filter(pattern => answerIds.every(answerId => pattern.has(answerId)));
+    const scoreRows = completePatterns.map(pattern => answerIds.map(answerId => (
+      pattern.get(answerId) ? (halfPointAnswerIds.has(answerId) ? 0.5 : 1) : 0
+    )));
+    const totalScores = scoreRows.map(scores => scores.reduce((total, score) => total + score, 0));
+    const totalMean = totalScores.length
+      ? totalScores.reduce((total, score) => total + score, 0) / totalScores.length
+      : 0;
+    const totalDeviation = totalScores.reduce((total, score) => total + (score - totalMean) ** 2, 0);
+    const itemDeviationTotal = answerIds.reduce((total, answerId, itemIndex) => {
+      const itemScores = scoreRows.map(scores => scores[itemIndex]);
+      const itemMean = itemScores.length
+        ? itemScores.reduce((sum, score) => sum + score, 0) / itemScores.length
+        : 0;
+      return total + itemScores.reduce((sum, score) => sum + (score - itemMean) ** 2, 0);
+    }, 0);
+    const alpha = scoreRows.length > 1 && answerIds.length > 1 && totalDeviation > 0
+      ? answerIds.length / (answerIds.length - 1) * (1 - itemDeviationTotal / totalDeviation)
+      : null;
+    const itemRestCorrelations = new Map();
+    const itemDiscriminationIndices = new Map(answerIds.map(answerId => [answerId, null]));
+    const groupSize = Math.floor(completePatterns.length * 0.27);
+    if (groupSize >= 2 && groupSize * 2 <= completePatterns.length) {
+      const rankedRows = scoreRows.map((scores, index) => ({
+        scores,
+        total: totalScores[index]
+      })).sort((first, second) => second.total - first.total);
+      const upperBoundary = rankedRows[groupSize - 1].total;
+      const lowerBoundary = rankedRows[rankedRows.length - groupSize].total;
+      if (upperBoundary > lowerBoundary) {
+        const upperGroup = rankedRows.filter(row => row.total >= upperBoundary);
+        const lowerGroup = rankedRows.filter(row => row.total <= lowerBoundary);
+        answerIds.forEach((answerId, itemIndex) => {
+          const upperProportion = upperGroup.filter(row => row.scores[itemIndex] > 0).length / upperGroup.length;
+          const lowerProportion = lowerGroup.filter(row => row.scores[itemIndex] > 0).length / lowerGroup.length;
+          itemDiscriminationIndices.set(answerId, upperProportion - lowerProportion);
+        });
+      }
+    }
+    answerIds.forEach((answerId, itemIndex) => {
+      const itemScores = scoreRows.map(scores => scores[itemIndex]);
+      const restScores = scoreRows.map(scores => (
+        scores.reduce((total, score, index) => index === itemIndex ? total : total + score, 0)
+      ));
+      itemRestCorrelations.set(answerId, calculateItemRestCorrelation(itemScores, restScores));
+    });
+    return {
+      completeAttemptCount: completePatterns.length,
+      alpha,
+      itemDiscriminationIndices,
+      itemRestCorrelations
+    };
+  }
   const exactAnswerVariants = {};
 
   const correctAnswers = {
@@ -579,6 +659,18 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     })[character]);
   }
 
+  const legacyAnswerIdsBySection = [
+    ['q1a', 'q1b', 'q1c', 'q1d', 'q1e', 'q1f'],
+    ['q2aBuyer', 'q2aDate', 'q2b', 'q2c', 'q2d', 'q2e'],
+    ['q3'],
+    ['q4aAddress', 'q4aTaxId', 'q4bAddress', 'q4bTaxId', 'q4c', 'q4d'],
+    ['q5r1initial', 'q5r1last', 'q5r1next', 'q5r2initial', 'q5r2last', 'q5r2next', 'q5r3initial', 'q5r3last', 'q5r3next', 'q5r4initial', 'q5r4last', 'q5r4next'],
+    ['q6aTermDate', 'q6aEffectiveDate', 'q6b'],
+    ['q7a', 'q7b'],
+    ['q8a', 'q8bStartDate', 'q8bEndDate'],
+    ['q9a', 'q9bStartDate', 'q9bEndDate', 'q9c'],
+    ['q10a', 'q10b', 'q10c']
+  ];
   function buildReportHtml(result) {
     const logoUrl = escapeHtml(new URL('sagility-logo.png', window.location.href).href);
     const hasAnswers = Array.isArray(result.sections) && result.sections.length > 0;
@@ -612,19 +704,6 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         ? `${groupedPrompt} — ${prompt}`
         : prompt;
     };
-    // Older reports kept answers in form order but did not save their answer IDs.
-    const legacyAnswerIdsBySection = [
-      ['q1a', 'q1b', 'q1c', 'q1d', 'q1e', 'q1f'],
-      ['q2aBuyer', 'q2aDate', 'q2b', 'q2c', 'q2d', 'q2e'],
-      ['q3'],
-      ['q4aAddress', 'q4aTaxId', 'q4bAddress', 'q4bTaxId', 'q4c', 'q4d'],
-      ['q5r1initial', 'q5r1last', 'q5r1next', 'q5r2initial', 'q5r2last', 'q5r2next', 'q5r3initial', 'q5r3last', 'q5r3next', 'q5r4initial', 'q5r4last', 'q5r4next'],
-      ['q6aTermDate', 'q6aEffectiveDate', 'q6b'],
-      ['q7a', 'q7b'],
-      ['q8a', 'q8bStartDate', 'q8bEndDate'],
-      ['q9a', 'q9bStartDate', 'q9bEndDate', 'q9c'],
-      ['q10a', 'q10b', 'q10c']
-    ];
     const addThirtyMonths = value => {
       const match = String(value || '').match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
       if (!match) return '';
@@ -1097,7 +1176,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     let filteredResultsForExport = [];
     let visibleCheckboxes = [];
     let currentPage = 1;
-    let lowSuccessItems = [];
+    let itemDifficultyItems = [];
     const leaveWarningToggle = document.getElementById('leaveWarningToggle');
     const warningSettingStatus = document.getElementById('warningSettingStatus');
     const copyPasteToggle = document.getElementById('copyPasteToggle');
@@ -1109,11 +1188,15 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const standardDeviationLevel = document.getElementById('standardDeviationLevel');
     const itemAnalysisToggle = document.getElementById('itemAnalysisToggle');
     const itemAnalysisTableSection = document.getElementById('itemAnalysisTableSection');
-    const lowSuccessItemsButton = document.getElementById('lowSuccessItemsButton');
-    const lowSuccessItemsDialog = document.getElementById('lowSuccessItemsDialog');
-    const closeLowSuccessItemsDialog = document.getElementById('closeLowSuccessItemsDialog');
-    const lowSuccessItemsSummary = document.getElementById('lowSuccessItemsSummary');
-    const lowSuccessItemsBody = document.getElementById('lowSuccessItemsBody');
+    const itemRateFilterButton = document.getElementById('itemRateFilterButton');
+    const itemRateFilterDialog = document.getElementById('itemRateFilterDialog');
+    const closeItemRateFilterDialog = document.getElementById('closeItemRateFilterDialog');
+    const itemRateFilterSummary = document.getElementById('itemRateFilterSummary');
+    const itemRateFilteredItemsBody = document.getElementById('itemRateFilteredItemsBody');
+    const itemReliabilityAlpha = document.getElementById('itemReliabilityAlpha');
+    const itemReliabilityInterpretation = document.getElementById('itemReliabilityInterpretation');
+    const itemReliabilitySample = document.getElementById('itemReliabilitySample');
+    const itemRateBandButtons = [...document.querySelectorAll('.item-rate-band-filter')];
     const scoreDistributionChart = document.getElementById('scoreDistributionChart');
     const scoreDistributionAxisLabel = document.getElementById('scoreDistributionAxisLabel');
     const scoreDistributionEmpty = document.getElementById('scoreDistributionEmpty');
@@ -1129,6 +1212,8 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const itemCorrectChart = document.getElementById('itemCorrectChart');
     const itemCorrectCountFilter = document.getElementById('itemCorrectCountFilter');
     const clearItemCorrectCountFilter = document.getElementById('clearItemCorrectCountFilter');
+    const itemIncorrectCountFilter = document.getElementById('itemIncorrectCountFilter');
+    const clearItemIncorrectCountFilter = document.getElementById('clearItemIncorrectCountFilter');
     const itemAnalysisFilterStatus = document.getElementById('itemAnalysisFilterStatus');
     const itemAnalysisFilterEmpty = document.getElementById('itemAnalysisFilterEmpty');
     const itemQuestionDetail = document.getElementById('itemQuestionDetail');
@@ -1136,8 +1221,11 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     const itemQuestionDetailTitle = document.getElementById('itemQuestionDetailTitle');
     const itemQuestionDetailPrompt = document.getElementById('itemQuestionDetailPrompt');
     const itemQuestionDetailCorrect = document.getElementById('itemQuestionDetailCorrect');
-    const itemQuestionDetailPartial = document.getElementById('itemQuestionDetailPartial');
     const itemQuestionDetailIncorrect = document.getElementById('itemQuestionDetailIncorrect');
+    const itemQuestionDetailCorrectRate = document.getElementById('itemQuestionDetailCorrectRate');
+    const itemQuestionDetailIncorrectRate = document.getElementById('itemQuestionDetailIncorrectRate');
+    const itemQuestionDetailNoAnswer = document.getElementById('itemQuestionDetailNoAnswer');
+    const itemQuestionDetailNoAnswerRate = document.getElementById('itemQuestionDetailNoAnswerRate');
     const itemQuestionDetailResponses = document.getElementById('itemQuestionDetailResponses');
     const cutScoreComparisons = document.getElementById('cutScoreComparisons');
     const passingScoreDetailsToggle = document.getElementById('passingScoreDetailsToggle');
@@ -1153,23 +1241,21 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
     itemAnalysisToggle.addEventListener('click', () => {
       const expanded = itemAnalysisToggle.getAttribute('aria-expanded') === 'true';
       itemAnalysisToggle.setAttribute('aria-expanded', String(!expanded));
-      itemAnalysisToggle.textContent = expanded ? 'Show question table' : 'Hide question table';
+      itemAnalysisToggle.textContent = expanded ? 'Show answer-box table' : 'Hide answer-box table';
       itemAnalysisTableSection.hidden = expanded;
     });
-    lowSuccessItemsButton.addEventListener('click', () => {
-      lowSuccessItemsBody.textContent = '';
-      lowSuccessItemsSummary.textContent = lowSuccessItems.length
-        ? `${lowSuccessItems.length} ${lowSuccessItems.length === 1 ? 'question' : 'questions'} meet the 0–5% fully-correct review flag.`
-        : 'No questions are in the 0–5% fully-correct range for the available responses.';
-      if (lowSuccessItems.length === 0) {
+    function renderItemRateFilteredItems(items, emptyMessage) {
+      itemRateFilteredItemsBody.textContent = '';
+      if (items.length === 0) {
         const row = document.createElement('tr');
         const cell = document.createElement('td');
-        cell.colSpan = 7;
-        cell.textContent = 'No questions to list.';
+        cell.colSpan = 9;
+        cell.textContent = emptyMessage;
         row.appendChild(cell);
-        lowSuccessItemsBody.appendChild(row);
+        itemRateFilteredItemsBody.appendChild(row);
+        return;
       }
-      lowSuccessItems.forEach(({ statistics, itemCode, responseCount, correctRate }) => {
+      items.forEach(({ statistics, itemCode, responseCount, noAnswerCount, correctRate, itemDiscriminationIndex, itemRestCorrelation }) => {
         const row = document.createElement('tr');
         const itemCell = document.createElement('td');
         itemCell.textContent = itemCode;
@@ -1183,7 +1269,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         questionCell.append(section, prompt);
         row.appendChild(questionCell);
 
-        [statistics.correct, statistics.partial, statistics.incorrect, responseCount]
+        [statistics.correct, statistics.incorrect, noAnswerCount, responseCount]
           .forEach(value => {
             const cell = document.createElement('td');
             cell.textContent = String(value);
@@ -1192,13 +1278,62 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         const rateCell = document.createElement('td');
         rateCell.textContent = `${correctRate.toFixed(1)}%`;
         row.appendChild(rateCell);
-        lowSuccessItemsBody.appendChild(row);
+        const discriminationIndexCell = document.createElement('td');
+        discriminationIndexCell.textContent = itemDiscriminationIndex === null
+          ? '—'
+          : itemDiscriminationIndex.toFixed(2);
+        discriminationIndexCell.title = itemDiscriminationIndex === null
+          ? 'Not interpretable: at least 8 complete attempts and distinct upper/lower score groups are needed.'
+          : itemDiscriminationIndex < 0
+            ? 'Negative discrimination is a review flag.'
+            : itemDiscriminationIndex >= 0.3
+              ? 'At or above the common 0.30 screening target.'
+              : 'Below the common 0.30 screening target; interpret with other evidence.';
+        row.appendChild(discriminationIndexCell);
+        const discriminationCell = document.createElement('td');
+        discriminationCell.textContent = itemRestCorrelation === null ? '—' : itemRestCorrelation.toFixed(2);
+        discriminationCell.title = itemRestCorrelation === null
+          ? 'Not interpretable: insufficient complete responses or no score variation.'
+          : 'Corrected item-rest correlation; higher positive values indicate stronger discrimination.';
+        row.appendChild(discriminationCell);
+        itemRateFilteredItemsBody.appendChild(row);
       });
-      lowSuccessItemsDialog.showModal();
+    }
+
+    itemRateFilterButton.addEventListener('click', () => {
+      itemRateBandButtons.forEach(input => { input.checked = false; });
+      itemRateFilterSummary.textContent = 'Check one or more difficulty bands above to view matching answer boxes.';
+      renderItemRateFilteredItems([], 'Choose a difficulty band to list answer boxes.');
+      itemRateFilterDialog.showModal();
     });
-    closeLowSuccessItemsDialog.addEventListener('click', () => lowSuccessItemsDialog.close());
-    lowSuccessItemsDialog.addEventListener('click', event => {
-      if (event.target === lowSuccessItemsDialog) lowSuccessItemsDialog.close();
+    itemRateBandButtons.forEach(input => {
+      input.addEventListener('change', () => {
+        const selectedBands = itemRateBandButtons.filter(bandInput => bandInput.checked);
+        if (selectedBands.length === 0) {
+          itemRateFilterSummary.textContent = 'Check one or more difficulty bands above to view matching answer boxes.';
+          renderItemRateFilteredItems([], 'Choose a difficulty band to list answer boxes.');
+          return;
+        }
+        const matchesSelectedBand = item => selectedBands.some(bandInput => {
+          const minimumRate = Number(bandInput.dataset.minRate);
+          const maximumRate = Number(bandInput.dataset.maxRate);
+          const excludesMinimum = bandInput.dataset.minExclusive === 'true';
+          const includesMaximum = bandInput.dataset.maxInclusive === 'true';
+          return (excludesMinimum ? item.correctRate > minimumRate : item.correctRate >= minimumRate)
+            && (includesMaximum ? item.correctRate <= maximumRate : item.correctRate < maximumRate);
+        });
+        const matchingItems = itemDifficultyItems.filter(matchesSelectedBand);
+        const selectedLabels = selectedBands.map(bandInput => bandInput.nextElementSibling.textContent.trim());
+        const rangeLabel = selectedLabels.join(', ');
+        itemRateFilterSummary.textContent = matchingItems.length
+          ? `${matchingItems.length} ${matchingItems.length === 1 ? 'answer box' : 'answer boxes'} in the selected difficulty band${selectedBands.length > 1 ? 's' : ''}: ${rangeLabel}.`
+          : `No answer boxes fall in the selected difficulty band${selectedBands.length > 1 ? 's' : ''}: ${rangeLabel}.`;
+        renderItemRateFilteredItems(matchingItems, `No answer boxes fall in the selected difficulty band${selectedBands.length > 1 ? 's' : ''}: ${rangeLabel}.`);
+      });
+    });
+    closeItemRateFilterDialog.addEventListener('click', () => itemRateFilterDialog.close());
+    itemRateFilterDialog.addEventListener('click', event => {
+      if (event.target === itemRateFilterDialog) itemRateFilterDialog.close();
     });
     passingScoreDetailsToggle.addEventListener('click', () => {
       const expanded = passingScoreDetailsToggle.getAttribute('aria-expanded') === 'true';
@@ -1211,6 +1346,12 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       itemCorrectCountFilter.value = '';
       updateAnalytics();
       itemCorrectCountFilter.focus();
+    });
+    itemIncorrectCountFilter.addEventListener('input', updateAnalytics);
+    clearItemIncorrectCountFilter.addEventListener('click', () => {
+      itemIncorrectCountFilter.value = '';
+      updateAnalytics();
+      itemIncorrectCountFilter.focus();
     });
     const warningSettingsReference = doc(adminDb, WARNING_SETTINGS_COLLECTION, WARNING_SETTINGS_DOCUMENT);
     if (leaveWarningToggle && warningSettingStatus) {
@@ -1368,9 +1509,10 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           : standardDeviationRatio <= 0.2
             ? 'Moderate spread'
             : 'High spread';
-      document.getElementById('scoreStandardDeviation').textContent = populationStandardDeviation === null
+      const standardDeviationText = populationStandardDeviation === null
         ? '—'
         : formatScore(populationStandardDeviation);
+      document.getElementById('scoreStandardDeviation').textContent = standardDeviationText;
       standardDeviationLevel.textContent = standardDeviationCategory === null
         ? 'No scored attempts yet'
         : `${standardDeviationCategory} (${(standardDeviationRatio * 100).toFixed(1)}% of scale)`;
@@ -1518,60 +1660,99 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       });
 
       const itemStatistics = new Map();
+      const itemResponsePatterns = [];
       results.forEach(result => {
-        const attemptItems = new Map();
-        result.sections.forEach(section => {
+        const processedItems = new Set();
+        const responsePattern = new Map();
+        result.sections.forEach((section, sectionIndex) => {
           if (!section || !Array.isArray(section.questions)) return;
           section.questions.forEach((item, index) => {
             if (!item || typeof item.correct !== 'boolean') return;
+            const mappedAnswerId = legacyAnswerIdsBySection[sectionIndex]?.[index];
+            const answerId = scoredAnswerIds.has(item.answerId)
+              ? item.answerId
+              : mappedAnswerId;
+            if (!answerId || !scoredAnswerIds.has(answerId)) return;
             const prompt = String(item.prompt || item.answerId || `Scored response ${index + 1}`);
-            const itemPrompt = prompt.split(' — ')[0];
-            const key = `${section.number || 'section'}-${itemPrompt}`;
-            let attemptItem = attemptItems.get(key);
-            if (!attemptItem) {
-              attemptItem = {
+            const itemPrompt = prompt;
+            const key = `answer:${answerId}`;
+            if (processedItems.has(key)) return;
+            processedItems.add(key);
+            const hasAnswer = typeof item.answer !== 'string' || item.answer.trim() !== '';
+            let statistics = itemStatistics.get(key);
+            if (!statistics) {
+              statistics = {
+                answerId,
                 section: section.number ? `Section ${section.number}` : 'Assessment',
                 prompt: itemPrompt,
-                parts: []
+                correct: 0,
+                incorrect: 0
               };
-              attemptItems.set(key, attemptItem);
+              itemStatistics.set(key, statistics);
             }
-            attemptItem.parts.push(item.correct);
+            if (hasAnswer) {
+              responsePattern.set(answerId, item.correct);
+              if (item.correct) statistics.correct += 1;
+              else statistics.incorrect += 1;
+            }
           });
         });
-        attemptItems.forEach((attemptItem, key) => {
-          let statistics = itemStatistics.get(key);
-          if (!statistics) {
-            statistics = {
-              section: attemptItem.section,
-              prompt: attemptItem.prompt,
-              correct: 0,
-              partial: 0,
-              incorrect: 0
-            };
-            itemStatistics.set(key, statistics);
-          }
-          if (attemptItem.parts.every(Boolean)) statistics.correct += 1;
-          else if (attemptItem.parts.some(Boolean)) statistics.partial += 1;
-          else statistics.incorrect += 1;
-        });
+        itemResponsePatterns.push(responsePattern);
       });
+
+      const reliabilityAnalysis = analyzeItemResponseConsistency(itemResponsePatterns);
+      itemReliabilityAlpha.textContent = reliabilityAnalysis.alpha === null
+        ? '—'
+        : reliabilityAnalysis.alpha.toFixed(2);
+      itemReliabilitySample.textContent = `${reliabilityAnalysis.completeAttemptCount} complete attempt${reliabilityAnalysis.completeAttemptCount === 1 ? '' : 's'} with all ${scoredAnswerIds.size} scored answer boxes answered; incomplete or timed-out attempts are excluded.`;
+      if (reliabilityAnalysis.alpha === null) {
+        itemReliabilityInterpretation.textContent = reliabilityAnalysis.completeAttemptCount < 2
+          ? 'At least two complete answer records are needed, with variation in total scores, to estimate internal consistency.'
+          : 'The complete attempts have no variation in total scores, so internal consistency cannot be estimated.';
+      } else {
+        const alpha = reliabilityAnalysis.alpha;
+        const reliabilityLabel = alpha < 0.6
+          ? 'Low internal consistency; review scoring, content alignment, and whether the test measures one coherent construct.'
+          : alpha < 0.7
+            ? 'Questionable internal consistency; review items and use this only as a preliminary signal.'
+            : alpha < 0.8
+              ? 'A commonly used preliminary group-level range; this alone is not enough for high-stakes individual decisions.'
+              : alpha < 0.9
+                ? 'Good internal consistency by common rules of thumb; this does not establish validity.'
+                : 'Very high internal consistency; check for redundant items and remember this does not establish validity.';
+        itemReliabilityInterpretation.textContent = `${reliabilityAnalysis.completeAttemptCount < 30 ? 'Fewer than 30 complete attempts: treat this estimate as very preliminary. ' : ''}${reliabilityLabel} Thresholds are context-dependent heuristics, not pass/fail standards.`;
+      }
 
       const allItems = [...itemStatistics.values()].map((statistics, index) => ({
         statistics,
-        itemCode: `Q${String(index + 1).padStart(2, '0')}`
+        itemCode: `Q${String(index + 1).padStart(2, '0')}`,
+        itemDiscriminationIndex: reliabilityAnalysis.itemDiscriminationIndices.get(statistics.answerId) ?? null,
+        itemRestCorrelation: reliabilityAnalysis.itemRestCorrelations.get(statistics.answerId) ?? null
       }));
-      lowSuccessItems = allItems.reduce((lowItems, item) => {
-        const { statistics, itemCode } = item;
-        const responseCount = statistics.correct + statistics.partial + statistics.incorrect;
-        if (responseCount === 0) return lowItems;
+      itemDifficultyItems = allItems.reduce((itemsWithRates, item) => {
+        const { statistics, itemCode, itemDiscriminationIndex, itemRestCorrelation } = item;
+        const responseCount = statistics.correct + statistics.incorrect;
+        const noAnswerCount = Math.max(0, results.length - responseCount);
+        if (responseCount === 0) return itemsWithRates;
         const correctRate = statistics.correct / responseCount * 100;
-        if (correctRate <= 5) lowItems.push({ statistics, itemCode, responseCount, correctRate });
-        return lowItems;
-      }, []);
-      lowSuccessItemsButton.disabled = itemStatistics.size === 0;
-      const filterText = itemCorrectCountFilter.value.trim();
-      const countRanges = filterText === ''
+        itemsWithRates.push({
+          statistics,
+          itemCode,
+          responseCount,
+          noAnswerCount,
+          correctRate,
+          itemDiscriminationIndex,
+          itemRestCorrelation
+        });
+        return itemsWithRates;
+      }, []).sort((first, second) => (
+        first.correctRate - second.correctRate
+        || second.statistics.incorrect - first.statistics.incorrect
+      ));
+      itemRateFilterButton.disabled = itemStatistics.size === 0;
+      const correctFilterText = itemCorrectCountFilter.value.trim();
+      const incorrectFilterText = itemIncorrectCountFilter.value.trim();
+      const parseCountRanges = filterText => filterText === ''
         ? []
         : filterText.split(',').map(part => {
           const match = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
@@ -1582,27 +1763,40 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
             ? [minimum, maximum]
             : null;
         });
-      const validFilter = filterText === '' || (countRanges.length > 0 && countRanges.every(Boolean));
+      const correctCountRanges = parseCountRanges(correctFilterText);
+      const incorrectCountRanges = parseCountRanges(incorrectFilterText);
+      const isValidCountFilter = (filterText, ranges) => (
+        filterText === '' || (ranges.length > 0 && ranges.every(Boolean))
+      );
+      const validFilter = isValidCountFilter(correctFilterText, correctCountRanges)
+        && isValidCountFilter(incorrectFilterText, incorrectCountRanges);
+      const matchesCountFilter = (count, filterText, ranges) => filterText === ''
+        || ranges.some(([minimum, maximum]) => count >= minimum && count <= maximum);
+      const hasCountFilter = correctFilterText !== '' || incorrectFilterText !== '';
       const visibleItems = validFilter
-        ? allItems.filter(({ statistics }) => filterText === ''
-          || countRanges.some(([minimum, maximum]) => statistics.correct >= minimum && statistics.correct <= maximum))
+        ? allItems.filter(({ statistics }) => (
+          matchesCountFilter(statistics.correct, correctFilterText, correctCountRanges)
+          && matchesCountFilter(statistics.incorrect, incorrectFilterText, incorrectCountRanges)
+        ))
         : [];
       itemCorrectCountFilter.disabled = itemStatistics.size === 0;
-      clearItemCorrectCountFilter.disabled = filterText === '';
+      clearItemCorrectCountFilter.disabled = correctFilterText === '';
+      itemIncorrectCountFilter.disabled = itemStatistics.size === 0;
+      clearItemIncorrectCountFilter.disabled = incorrectFilterText === '';
       itemAnalysisFilterStatus.textContent = itemStatistics.size === 0
-        ? 'Question filtering is unavailable because item-level responses have not been recorded.'
+        ? 'Answer-box filtering is unavailable because item-level responses have not been recorded.'
         : !validFilter
           ? 'Use nonnegative whole numbers separated by commas, or ranges such as 1-10.'
-          : filterText === ''
-            ? `Showing all ${allItems.length} questions.`
-            : `Showing ${visibleItems.length} of ${allItems.length} questions matching ${filterText}.`;
-      itemAnalysisFilterEmpty.textContent = validFilter && filterText !== ''
-        ? `No questions match the fully correct count filter "${filterText}".`
+          : !hasCountFilter
+            ? `Showing all ${allItems.length} scored answer boxes.`
+            : `Showing ${visibleItems.length} of ${allItems.length} scored answer boxes for the selected correct and incorrect counts.`;
+      itemAnalysisFilterEmpty.textContent = validFilter && hasCountFilter
+        ? 'No answer boxes match these correct and incorrect count filters.'
         : 'Use nonnegative whole numbers separated by commas, or ranges such as 1-10.';
       itemAnalysisFilterEmpty.hidden = visibleItems.length > 0
         || itemStatistics.size === 0
         || !validFilter
-        || filterText === '';
+        || !hasCountFilter;
 
       itemAnalysisBody.textContent = '';
       itemAnalysisEmpty.hidden = itemStatistics.size > 0;
@@ -1611,14 +1805,15 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       itemCorrectChart.textContent = '';
       itemQuestionDetail.hidden = true;
       let selectedItemButton = null;
-      const maximumItemResponses = Math.max(
-        1,
-        ...[...itemStatistics.values()].map(statistics => statistics.correct + statistics.partial + statistics.incorrect)
-      );
-      itemCorrectChartScale.textContent = `(0–${maximumItemResponses})`;
-      visibleItems.forEach(({ statistics, itemCode }) => {
-        const responseCount = statistics.correct + statistics.partial + statistics.incorrect;
+      const maximumItemResponses = Math.max(1, results.length);
+      itemCorrectChartScale.textContent = `(0–${maximumItemResponses} attempts per bar)`;
+      visibleItems.forEach(({ statistics, itemCode, itemDiscriminationIndex, itemRestCorrelation }) => {
+        const responseCount = statistics.correct + statistics.incorrect;
+        const noAnswerCount = Math.max(0, results.length - responseCount);
         const correctRate = responseCount ? statistics.correct / responseCount * 100 : 0;
+        const incorrectRate = responseCount ? statistics.incorrect / responseCount * 100 : 0;
+        const difficultyIndex = correctRate;
+        const noAnswerRate = results.length ? noAnswerCount / results.length * 100 : 0;
         const chartRow = document.createElement('button');
         chartRow.type = 'button';
         chartRow.className = 'item-correct-chart-row';
@@ -1626,7 +1821,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         chartRow.setAttribute('aria-pressed', 'false');
         chartRow.setAttribute('aria-controls', 'itemQuestionDetail');
         chartRow.tabIndex = 0;
-        chartRow.title = `${itemCode} · ${statistics.section}: ${statistics.prompt}. ${statistics.correct} fully correct, ${statistics.partial} partial, ${statistics.incorrect} incorrect from ${responseCount} recorded responses.`;
+        chartRow.title = `${itemCode} · ${statistics.section}: ${statistics.prompt}. ${statistics.correct} correct, ${statistics.incorrect} incorrect, ${noAnswerCount} no answer from ${results.length} attempts.`;
         chartRow.setAttribute('aria-label', chartRow.title);
         chartRow.addEventListener('click', () => {
           if (selectedItemButton) {
@@ -1640,20 +1835,29 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           itemQuestionDetailTitle.textContent = itemCode;
           itemQuestionDetailPrompt.textContent = statistics.prompt;
           itemQuestionDetailCorrect.textContent = String(statistics.correct);
-          itemQuestionDetailPartial.textContent = String(statistics.partial);
           itemQuestionDetailIncorrect.textContent = String(statistics.incorrect);
+          itemQuestionDetailCorrectRate.textContent = `${correctRate.toFixed(1)}% of answered attempts`;
+          itemQuestionDetailIncorrectRate.textContent = `${incorrectRate.toFixed(1)}% of answered attempts`;
+          itemQuestionDetailNoAnswer.textContent = String(noAnswerCount);
+          itemQuestionDetailNoAnswerRate.textContent = `${noAnswerRate.toFixed(1)}% of all attempts`;
           itemQuestionDetailResponses.textContent = String(responseCount);
           itemQuestionDetail.hidden = false;
         });
         const chartCount = document.createElement('span');
         chartCount.className = 'item-correct-chart-count';
-        chartCount.textContent = String(statistics.correct);
+        chartCount.textContent = `${statistics.correct}/${statistics.incorrect}/${noAnswerCount}`;
         const chartTrack = document.createElement('span');
         chartTrack.className = 'item-correct-chart-track';
+        const noAnswerChartBar = document.createElement('span');
+        noAnswerChartBar.className = 'item-correct-chart-bar item-correct-chart-bar-no-answer';
+        noAnswerChartBar.style.flexBasis = `${noAnswerCount / maximumItemResponses * 100}%`;
+        const incorrectChartBar = document.createElement('span');
+        incorrectChartBar.className = 'item-correct-chart-bar item-correct-chart-bar-incorrect';
+        incorrectChartBar.style.flexBasis = `${statistics.incorrect / maximumItemResponses * 100}%`;
         const chartBar = document.createElement('span');
         chartBar.className = 'item-correct-chart-bar';
-        chartBar.style.height = `${statistics.correct / maximumItemResponses * 100}%`;
-        chartTrack.appendChild(chartBar);
+        chartBar.style.flexBasis = `${statistics.correct / maximumItemResponses * 100}%`;
+        chartTrack.append(noAnswerChartBar, incorrectChartBar, chartBar);
         const chartLabel = document.createElement('span');
         chartLabel.className = 'item-correct-chart-label';
         chartLabel.textContent = itemCode;
@@ -1673,7 +1877,7 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         prompt.textContent = statistics.prompt;
         itemCell.append(itemIndex, sectionName, prompt);
         row.appendChild(itemCell);
-        [responseCount, statistics.correct, statistics.partial, statistics.incorrect].forEach(value => {
+        [responseCount, statistics.correct, statistics.incorrect, noAnswerCount].forEach(value => {
           const cell = document.createElement('td');
           cell.textContent = String(value);
           row.appendChild(cell);
@@ -1681,26 +1885,47 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
         const rateCell = document.createElement('td');
         const rateText = document.createElement('span');
         rateText.className = 'item-analysis-rate';
-        rateText.textContent = `${Math.round(correctRate)}%`;
+        rateText.textContent = `${difficultyIndex.toFixed(1)}%`;
         const responseBar = document.createElement('span');
         responseBar.className = 'item-analysis-bar';
         responseBar.setAttribute(
           'role',
           'img'
         );
-        responseBar.setAttribute('aria-label', `${statistics.correct} fully correct, ${statistics.partial} partial, ${statistics.incorrect} incorrect`);
+        responseBar.setAttribute('aria-label', `${statistics.correct} correct, ${statistics.incorrect} incorrect, ${noAnswerCount} no answer`);
         const correctBar = document.createElement('span');
         correctBar.className = 'item-analysis-bar-correct';
-        correctBar.style.width = `${correctRate}%`;
-        const partialBar = document.createElement('span');
-        partialBar.className = 'item-analysis-bar-partial';
-        partialBar.style.width = `${responseCount ? statistics.partial / responseCount * 100 : 0}%`;
+        correctBar.style.width = `${difficultyIndex}%`;
         const incorrectBar = document.createElement('span');
         incorrectBar.className = 'item-analysis-bar-incorrect';
         incorrectBar.style.width = `${responseCount ? statistics.incorrect / responseCount * 100 : 0}%`;
-        responseBar.append(correctBar, partialBar, incorrectBar);
+        responseBar.append(correctBar, incorrectBar);
         rateCell.append(rateText, responseBar);
         row.appendChild(rateCell);
+        const discriminationIndexCell = document.createElement('td');
+        discriminationIndexCell.textContent = itemDiscriminationIndex === null
+          ? '—'
+          : itemDiscriminationIndex.toFixed(2);
+        discriminationIndexCell.title = itemDiscriminationIndex === null
+          ? 'Not interpretable: at least 8 complete attempts and distinct upper/lower score groups are needed.'
+          : itemDiscriminationIndex < 0
+            ? 'Negative discrimination is a review flag.'
+            : itemDiscriminationIndex >= 0.3
+              ? 'At or above the common 0.30 screening target.'
+              : 'Below the common 0.30 screening target; interpret with other evidence.';
+        row.appendChild(discriminationIndexCell);
+        const discriminationCell = document.createElement('td');
+        discriminationCell.textContent = itemRestCorrelation === null ? '—' : itemRestCorrelation.toFixed(2);
+        discriminationCell.title = itemRestCorrelation === null
+          ? 'Not interpretable: insufficient complete responses or no score variation.'
+          : itemRestCorrelation < 0
+            ? 'Negative item-rest correlation is a review flag; check the key, scoring, and item alignment.'
+            : itemRestCorrelation < 0.2
+              ? 'Weak discrimination by a common rule of thumb; review with content evidence.'
+              : itemRestCorrelation < 0.3
+                ? 'Borderline discrimination by a common rule of thumb; review with other evidence.'
+                : 'Generally useful discrimination by a common rule of thumb; not proof of validity.';
+        row.appendChild(discriminationCell);
         itemAnalysisBody.appendChild(row);
       });
 
@@ -1767,27 +1992,61 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       updateAnalytics();
     }
 
+    const exportAnswerIds = legacyAnswerIdsBySection.reduce(
+      (answerIds, section) => answerIds.concat(section.filter(answerId => scoredAnswerIds.has(answerId))),
+      []
+    );
+
+    function getResultAnswerMarks(result) {
+      const answerMarks = new Map();
+      if (!Array.isArray(result.sections)) return answerMarks;
+      result.sections.forEach((section, sectionIndex) => {
+        if (!section || !Array.isArray(section.questions)) return;
+        section.questions.forEach((item, index) => {
+          if (!item || typeof item.correct !== 'boolean') return;
+          const mappedAnswerId = legacyAnswerIdsBySection[sectionIndex]?.[index];
+          const answerId = scoredAnswerIds.has(item.answerId)
+            ? item.answerId
+            : mappedAnswerId;
+          if (!answerId || !scoredAnswerIds.has(answerId) || answerMarks.has(answerId)) return;
+          const hasAnswer = typeof item.answer !== 'string' || item.answer.trim() !== '';
+          answerMarks.set(answerId, item.correct ? '✓' : hasAnswer ? '✗' : '');
+        });
+      });
+      return answerMarks;
+    }
+
     function exportFilteredResults() {
       if (visibleResults.length === 0) return;
       const rows = [
-        ['#', 'Candidate', 'Email', 'Location', 'Date finished', 'Time finished', 'Time spent (35 min limit)', 'Score', 'Percentage (%)', 'Result'],
-        ...filteredResultsForExport.map((result, index) => [
-          index + 1,
-          result.name,
-          result.email || 'Not recorded',
-          result.location || 'Not recorded',
-          toExcelDateCell(result.submittedAt, 1),
-          toExcelTimeCell(result.submittedAt, 2),
-          formatDuration(result.durationMs),
-          Number(result.score),
-          Number(result.percentage),
-          result.passed ? 'Passed' : 'Not passed'
-        ])
+        [
+          '#', 'Candidate', 'Email', 'Location', 'Date finished', 'Time finished',
+          'Time spent (35 min limit)', 'Score', 'Percentage (%)', 'Result',
+          ...exportAnswerIds.map((answerId, index) => `Q${String(index + 1).padStart(2, '0')}`)
+        ],
+        ...filteredResultsForExport.map((result, index) => {
+          const answerMarks = getResultAnswerMarks(result);
+          return [
+            index + 1,
+            result.name,
+            result.email || 'Not recorded',
+            result.location || 'Not recorded',
+            toExcelDateCell(result.submittedAt, 1),
+            toExcelTimeCell(result.submittedAt, 2),
+            formatDuration(result.durationMs),
+            Number(result.score),
+            Number(result.percentage),
+            result.passed ? 'Passed' : 'Not passed',
+            ...exportAnswerIds.map(answerId => answerMarks.get(answerId) || '')
+          ];
+        }),
+        [],
+        ['Legend', '✓ Correct', '✗ Incorrect', 'Blank = no answer recorded']
       ];
       const fileUrl = URL.createObjectURL(createXlsxBlob(rows));
       const link = document.createElement('a');
       link.href = fileUrl;
-      link.download = `pdm-assessment-results-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.download = `pdm-assessment-answer-checklist-${new Date().toISOString().slice(0, 10)}.xlsx`;
       link.hidden = true;
       document.body.appendChild(link);
       link.click();

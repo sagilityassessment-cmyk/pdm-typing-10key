@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>PDM Assessment</title>
   <link rel="icon" type="image/png" href="../logo.png">
-  <link rel="stylesheet" href="style.css?v=45">
+  <link rel="stylesheet" href="style.css?v=58">
 </head>
 <body class="pdm-dashboard-readonly" data-page="results">
   <p id="authLoading" class="auth-loading" role="status">Checking administrator sign-in...</p>
@@ -62,9 +62,9 @@
       <div class="panel-heading">
         <div>
           <h2>Assessment results</h2>
-          <p>Results sync across devices and appear newest first.</p>
+          <p>Results sync across devices and appear newest first. The Excel export includes one column for each of the 42 scored answer boxes.</p>
         </div>
-        <button id="exportResults" class="button button-secondary button-small" type="button" disabled>Export filtered to Excel</button>
+        <button id="exportResults" class="button button-secondary button-small" type="button" disabled>Export filtered results + answers to Excel</button>
       </div>
       <p id="resultsLoading" class="results-loading" role="status">Loading shared results from Firebase...</p>
       <p id="resultsMessage" class="notice" role="status" hidden></p>
@@ -229,29 +229,38 @@
         <div class="analytics-panel-heading">
           <div>
             <h3>Item analysis</h3>
-            <p>Results across the 36 logical items. Multi-part questions are grouped; mixed right/wrong parts count as partial.</p>
+            <p>Item analysis uses one row/bar per graded answer box (42 in the current form). Some boxes are worth 0.5 points, so the assessment total remains 36; ungraded table boxes are excluded.</p>
             <div class="analytics-legend" aria-label="Item outcome colors">
-              <span><i class="analytics-legend-correct" aria-hidden="true"></i>Fully correct</span>
-              <span><i class="analytics-legend-partial" aria-hidden="true"></i>Partial</span>
+              <span><i class="analytics-legend-correct" aria-hidden="true"></i>Correct</span>
               <span><i class="analytics-legend-incorrect" aria-hidden="true"></i>Incorrect</span>
+              <span><i class="analytics-legend-no-answer" aria-hidden="true"></i>No answer</span>
             </div>
           </div>
         </div>
         <p id="itemAnalysisEmpty" class="analytics-empty" hidden>Item-level answer data is not available for these saved attempts.</p>
         <div class="item-analysis-filter">
-          <label for="itemCorrectCountFilter">Filter by fully correct response count</label>
-          <div class="item-analysis-filter-controls">
-            <input id="itemCorrectCountFilter" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0,1,2 or 1-10" aria-describedby="itemAnalysisFilterHint">
-            <button id="clearItemCorrectCountFilter" class="button button-secondary button-small" type="button" disabled>Clear</button>
+          <div class="item-analysis-filter-group">
+            <label for="itemCorrectCountFilter">Filter by correct count</label>
+            <div class="item-analysis-filter-controls">
+              <input id="itemCorrectCountFilter" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0,1,2 or 1-10" aria-describedby="itemAnalysisFilterHint">
+              <button id="clearItemCorrectCountFilter" class="button button-secondary button-small" type="button" disabled>Clear</button>
+            </div>
           </div>
-          <p id="itemAnalysisFilterHint" class="item-analysis-filter-hint">Separate counts with commas, or use an inclusive range such as 1-10. Leave blank to show all.</p>
-          <p id="itemAnalysisFilterStatus" class="item-analysis-filter-status" role="status">Showing all questions.</p>
+          <div class="item-analysis-filter-group">
+            <label for="itemIncorrectCountFilter">Filter by incorrect count</label>
+            <div class="item-analysis-filter-controls">
+              <input id="itemIncorrectCountFilter" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0,1,2 or 1-10" aria-describedby="itemAnalysisFilterHint">
+              <button id="clearItemIncorrectCountFilter" class="button button-secondary button-small" type="button" disabled>Clear</button>
+            </div>
+          </div>
+          <p id="itemAnalysisFilterHint" class="item-analysis-filter-hint">Enter counts separated by commas or an inclusive range such as 1-10. Both filters apply together; leave blank to ignore a filter.</p>
+          <p id="itemAnalysisFilterStatus" class="item-analysis-filter-status" role="status">Showing all scored answer boxes.</p>
         </div>
-        <p id="itemAnalysisFilterEmpty" class="analytics-empty" hidden>No questions match this fully correct count.</p>
+        <p id="itemAnalysisFilterEmpty" class="analytics-empty" hidden>No answer boxes match these count filters.</p>
         <div id="itemCorrectChartWrap" class="item-correct-chart-wrap">
-          <p>Each vertical bar is one item. Click a bar, or focus it and press Enter, to view the question and its counts. Q numbers match the table below.</p>
-          <div class="item-correct-chart-heading"><span>Fully correct attempts <span id="itemCorrectChartScale"></span></span></div>
-          <div id="itemCorrectChart" class="item-correct-chart" role="list" aria-label="Fully correct responses by question"></div>
+          <p>Each bar is one scored answer box. Green shows correct, red incorrect, and yellow no answer. The count above each bar is correct/incorrect/no answer. Click a bar to view details. Q numbers match the table below.</p>
+          <div class="item-correct-chart-heading"><span>Recorded attempts <span id="itemCorrectChartScale"></span></span></div>
+          <div id="itemCorrectChart" class="item-correct-chart" role="list" aria-label="Correct, incorrect, and unanswered attempts by scored answer box"></div>
           <section id="itemQuestionDetail" class="item-question-detail" aria-live="polite" hidden>
             <div>
               <p id="itemQuestionDetailSection" class="item-analysis-section"></p>
@@ -259,33 +268,59 @@
               <p id="itemQuestionDetailPrompt" class="item-question-detail-prompt"></p>
             </div>
             <div class="item-question-detail-counts">
-              <span>Fully correct <strong id="itemQuestionDetailCorrect">0</strong></span>
-              <span>Partial <strong id="itemQuestionDetailPartial">0</strong></span>
-              <span>Incorrect <strong id="itemQuestionDetailIncorrect">0</strong></span>
-              <span>Recorded responses <strong id="itemQuestionDetailResponses">0</strong></span>
+              <span><span>Correct</span><strong id="itemQuestionDetailCorrect">0</strong><small id="itemQuestionDetailCorrectRate">0.0% of answered attempts</small></span>
+              <span><span>Incorrect</span><strong id="itemQuestionDetailIncorrect">0</strong><small id="itemQuestionDetailIncorrectRate">0.0% of answered attempts</small></span>
+              <span><span>No answer</span><strong id="itemQuestionDetailNoAnswer">0</strong><small id="itemQuestionDetailNoAnswerRate">0.0% of all attempts</small></span>
+              <span>Answered attempts <strong id="itemQuestionDetailResponses">0</strong></span>
             </div>
           </section>
         </div>
         <div class="item-analysis-table-controls">
-          <button id="lowSuccessItemsButton" class="analytics-formula-button" type="button" disabled>View low-correct questions (0–5%)</button>
-          <button id="itemAnalysisToggle" class="analytics-formula-button" type="button" aria-expanded="false" aria-controls="itemAnalysisTableSection">Show question table</button>
+          <button id="itemRateFilterButton" class="analytics-formula-button" type="button" aria-haspopup="dialog" aria-controls="itemRateFilterDialog" disabled>Filter items by difficulty</button>
+          <button id="itemAnalysisToggle" class="analytics-formula-button" type="button" aria-expanded="false" aria-controls="itemAnalysisTableSection">Show answer-box table</button>
         </div>
-        <dialog id="lowSuccessItemsDialog" class="low-success-items-dialog" aria-labelledby="lowSuccessItemsTitle">
+        <dialog id="itemRateFilterDialog" class="low-success-items-dialog" aria-labelledby="itemRateFilterTitle">
           <div class="low-success-items-heading">
             <div>
               <p class="analytics-eyebrow">ITEM REVIEW</p>
-              <h3 id="lowSuccessItemsTitle">Questions with 0–5% fully correct responses</h3>
+              <h3 id="itemRateFilterTitle">Filter items by difficulty band</h3>
             </div>
-            <button id="closeLowSuccessItemsDialog" class="analytics-formula-button" type="button">Close</button>
+            <button id="closeItemRateFilterDialog" class="analytics-formula-button" type="button">Close</button>
           </div>
-          <p id="lowSuccessItemsSummary" class="low-success-items-summary" role="status" aria-live="polite"></p>
-          <p class="low-success-items-note">Rate = fully correct ÷ recorded responses × 100. Includes 0%; questions with no recorded responses are excluded. Retakes count separately. This flags questions for review; a low rate alone does not prove an item is ineffective.</p>
+          <p id="itemRateFilterSummary" class="low-success-items-summary" role="status" aria-live="polite">Check one or more difficulty bands below to view matching answer boxes.</p>
+          <p class="low-success-items-note">Difficulty index (p) = correct answers ÷ answered attempts × 100. Blank boxes from timed-out attempts are excluded from this rate and shown separately, not counted as incorrect. These common starting bands describe difficulty among people who answered; small samples are unstable. They do not prove an item is valid. Review each item against the job-related content blueprint and other evidence. Retakes count separately.</p>
+          <section class="item-rate-interpretation" aria-labelledby="itemRateInterpretationTitle">
+            <h4 id="itemRateInterpretationTitle">Item difficulty (proportion correct)</h4>
+            <table>
+              <thead><tr><th scope="col">Correct response rate (p)</th><th scope="col">Interpretation</th></tr></thead>
+              <tbody>
+                <tr class="item-rate-critical"><td><label class="item-rate-band-option"><input class="item-rate-band-filter" type="checkbox" data-min-rate="0" data-max-rate="30"><span>&lt;30% (difficult)</span></label></td><td>Few answered correctly. Check the key, wording, taught content, and whether the skill belongs in the assessment.</td></tr>
+                <tr class="item-rate-moderate"><td><label class="item-rate-band-option"><input class="item-rate-band-filter" type="checkbox" data-min-rate="30" data-max-rate="70" data-max-inclusive="true"><span>30–70% (moderate)</span></label></td><td>A common useful starting range; also check whether stronger candidates tend to answer correctly.</td></tr>
+                <tr class="item-rate-low"><td><label class="item-rate-band-option"><input class="item-rate-band-filter" type="checkbox" data-min-rate="70" data-max-rate="100" data-min-exclusive="true" data-max-inclusive="true"><span>&gt;70% (easy)</span></label></td><td>Most answered correctly. It may still be important for essential skills; check for a ceiling effect.</td></tr>
+              </tbody>
+            </table>
+          </section>
+          <section class="item-reliability-panel" aria-labelledby="itemReliabilityTitle">
+            <div class="item-reliability-score">
+              <span id="itemReliabilityTitle">Test-level internal consistency</span>
+              <strong id="itemReliabilityAlpha">—</strong>
+              <small>Weighted Cronbach’s alpha · k/(k−1) × (1 − Σ item variance ÷ total-score variance)</small>
+            </div>
+            <div class="item-reliability-guidance">
+              <p id="itemReliabilityInterpretation">A reliability estimate will appear when enough complete score records are available.</p>
+              <p id="itemReliabilitySample" class="item-reliability-sample"></p>
+            </div>
+          </section>
+          <p class="low-success-items-note">Item-rest r is the correlation between one answer box and the weighted score on the other boxes. As a rough screen, negative values need investigation, 0.00–0.19 are weak, 0.20–0.29 merit review, and ≥0.30 are often useful. These are context-dependent heuristics. Alpha is attempt-level, assumes a coherent construct, and repeat attempts count separately; multiple attempts from one person can distort it. Reliability describes score consistency, not validity of an individual question. Validity needs job-related content review and supporting evidence. For high-stakes hiring use, consult a qualified psychometrician.</p>
+          <h4 class="item-rate-filtered-list-heading">Answer boxes in selected band</h4>
           <div class="table-wrap">
             <table class="low-success-items-table">
               <thead>
-                <tr><th scope="col">Item</th><th scope="col">Question</th><th scope="col">Fully correct</th><th scope="col">Partial</th><th scope="col">Incorrect</th><th scope="col">Responses</th><th scope="col">Correct rate</th></tr>
+                <tr><th scope="col">Answer box</th><th scope="col">Question</th><th scope="col">Correct</th><th scope="col">Incorrect</th><th scope="col">No answer</th><th scope="col">Answered</th><th scope="col">Difficulty (p, answered only)</th><th scope="col">Discrimination D</th><th scope="col">Item-rest r</th></tr>
               </thead>
-              <tbody id="lowSuccessItemsBody"></tbody>
+              <tbody id="itemRateFilteredItemsBody">
+                <tr><td colspan="9">Choose a difficulty band to list answer boxes.</td></tr>
+              </tbody>
             </table>
           </div>
         </dialog>
@@ -293,7 +328,7 @@
         <div id="itemAnalysisTableWrap" class="table-wrap">
           <table class="item-analysis-table">
             <thead>
-              <tr><th scope="col">Item</th><th scope="col">Responses</th><th scope="col">Fully correct</th><th scope="col">Partial</th><th scope="col">Incorrect</th><th scope="col">Correct rate</th></tr>
+              <tr><th scope="col">Answer box</th><th scope="col">Answered</th><th scope="col">Correct</th><th scope="col">Incorrect</th><th scope="col">No answer</th><th scope="col">Difficulty (p, answered only)</th><th scope="col">Discrimination D</th><th scope="col">Item-rest r</th></tr>
             </thead>
             <tbody id="itemAnalysisBody"></tbody>
           </table>
@@ -304,7 +339,7 @@
     </section>
 
   </main>
-  <script type="module" src="app.js?v=93"></script>
+  <script type="module" src="app.js?v=113"></script>
   <script type="module" src="admin-auth.js"></script>
 </body>
 </html>
