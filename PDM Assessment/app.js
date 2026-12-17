@@ -51,7 +51,15 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       ['425', 's avalon', 'park blvd', 'suite 500', 'orlando', '32828'],
       ['425', 's avalon', 'park boulevard', 'suite 500', 'orlando', '32828'],
       ['425', 's avalon', 'park blvd', 'ste 500', 'orlando', '32828'],
-      ['425', 's avalon', 'park boulevard', 'ste 500', 'orlando', '32828']
+      ['425', 's avalon', 'park boulevard', 'ste 500', 'orlando', '32828'],
+      ['425 south avalon blvd', 'suite 500', 'orlando', '32828'],
+      ['425 south avalon boulevard', 'suite 500', 'orlando', '32828'],
+      ['425 s avalon blvd', 'suite 500', 'orlando', '32828'],
+      ['425 s avalon boulevard', 'suite 500', 'orlando', '32828'],
+      ['425 south avalon blvd', 'ste 500', 'orlando', '32828'],
+      ['425 south avalon boulevard', 'ste 500', 'orlando', '32828'],
+      ['425 s avalon blvd', 'ste 500', 'orlando', '32828'],
+      ['425 s avalon boulevard', 'ste 500', 'orlando', '32828']
     ],
     q4aTaxId: [['820885757']],
     q4bAddress: [
@@ -60,7 +68,9 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
       ['6415', 's chickasaw trail', 'orlando', '32829'],
       ['6415', 's chickasaw trl', 'orlando', '32829'],
       ['6415 south chickshaw trail', 'orlando', 'florida', '32829'],
-      ['6415', 'south chicksaw trail', 'orlando', '32829']
+      ['6415', 'south chicksaw trail', 'orlando', '32829'],
+      ['6415 south chickasaw', 'orlando', '32829'],
+      ['6415 s chickasaw', 'orlando', '32829']
     ],
     q4bTaxId: [['270080079']],
     q4c: [['split', 'practice', 'partnership'], ['split', 'practices', 'partnership'], ['separated', 'practices', 'partnership']],
@@ -330,12 +340,13 @@ import { adminDb, candidateAuth, candidateDb } from '../firebase-config.js';
           if (!item || item.correct !== false) return item;
           const answerId = item.answerId
             || (sectionIndex === 1 && itemIndex === 4 ? 'q2d' : '')
+            || (sectionIndex === 3 && itemIndex === 0 ? 'q4aAddress' : '')
             || (sectionIndex === 3 && itemIndex === 2 ? 'q4bAddress' : '')
             || (sectionIndex === 3 && itemIndex === 4 ? 'q4c' : '')
             || (sectionIndex === 6 && itemIndex === 1 ? 'q7b' : '');
-          if (answerId !== 'q2d' && answerId !== 'q4bAddress' && answerId !== 'q4c' && answerId !== 'q7b') return item;
+          if (answerId !== 'q2d' && answerId !== 'q4aAddress' && answerId !== 'q4bAddress' && answerId !== 'q4c' && answerId !== 'q7b') return item;
           if (!isCorrect(answerId, item.answer)) return item;
-          scoreIncrease += answerId === 'q4bAddress' ? 0.5 : 1;
+          scoreIncrease += answerId === 'q4aAddress' || answerId === 'q4bAddress' ? 0.5 : 1;
           return { ...item, correct: true, correctAnswer: correctAnswers[answerId] };
         })
       };
